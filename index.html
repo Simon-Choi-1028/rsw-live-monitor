@@ -8,8 +8,8 @@
 :root{--bg:#0b0f17;--card:#121927;--line:#222f47;--txt:#e6edf7;--muted:#8fa3c0;--ok:#18b981;--warn:#f59e0b;--bad:#ef4444;--acc:#38bdf8;--acc2:#a78bfa;}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--txt);font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif;line-height:1.45;padding:16px}
-.wrap{max-width:1280px;margin:0 auto}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.wrap{max-width:1360px;margin:0 auto}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
 h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-0.2px}
 .sub{font-size:12px;color:var(--muted);margin-top:3px}
 .pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0e1522}
@@ -23,10 +23,16 @@ button,select,input,textarea{background:#0e1522;color:var(--txt);border:1px soli
 button{cursor:pointer;font-weight:600}
 button:hover{border-color:var(--acc)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:14px}
-.grid2{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-bottom:14px}
-@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
+@media (max-width:960px){.grid2{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.card h2{font-size:14px;margin:0 0 10px 0;color:#c9d8ef;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2{font-size:14px;margin:0 0 10px 0;color:#c9d8ef;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.kpi{background:linear-gradient(180deg,#131c2c,#0f1623);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .lbl{font-size:11px;color:var(--muted);font-weight:600}
+.kpi .val{font-size:20px;font-weight:800;margin:4px 0 2px 0;color:#f1f5f9}
+.kpi .arm{font-size:12px;color:var(--acc);font-weight:700;word-break:break-all}
+.kpi .desc{font-size:11px;color:#9eb3cf;margin-top:4px}
 .metric-row{display:flex;justify-content:space-between;font-size:13px;margin:6px 0 3px 0;gap:8px}
 .bar{height:9px;background:#0a0f18;border-radius:999px;overflow:hidden;border:1px solid #1b263b}
 .fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .35s ease}
@@ -39,12 +45,25 @@ button:hover{border-color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .chip{font-size:11px;padding:3px 8px;border-radius:6px;background:#0d1421;border:1px solid #1f2b42;color:var(--muted)}
 .chip.on{border-color:rgba(24,185,129,.45);color:#7ef2c6}
+.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #26344f;background:#0e1522;color:#b8c7dc}
+.b-improved{border-color:rgba(24,185,129,.5);background:rgba(24,185,129,.12);color:#6ee7b7}
+.b-ensemble{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12);color:#7dd3fc}
+.b-active{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.15);color:#ddd6fe}
+.b-inconclusive,.b-curve{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.12);color:#fcd34d}
+.b-worse{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.12);color:#fca5a5}
+.b-baseline{border-color:rgba(143,163,192,.35);background:rgba(143,163,192,.08);color:#cbd5e1}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{padding:7px 8px;border-bottom:1px solid #1b2538;text-align:left;white-space:nowrap}
-th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card);z-index:1}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.tbl-wrap{overflow-x:auto;max-height:380px}
+.tbl-wrap{overflow-x:auto;max-height:430px}
 .best{color:#5eead4;font-weight:700}
+.good{color:#6ee7b7}
+.bad{color:#fca5a5}
+.rk{font-weight:800;text-align:center}
+.rk1{color:#fde047}
+.rk2{color:#e2e8f0}
+.rk3{color:#fdba74}
 svg{width:100%;height:115px;display:block;background:#0c121e;border:1px solid #1a2438;border-radius:8px}
 .modal{position:fixed;inset:0;background:rgba(7,10,16,.88);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
 .modal-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(440px,100%);text-align:left}
@@ -69,8 +88,9 @@ svg{width:100%;height:115px;display:block;background:#0c121e;border:1px solid #1
       <select id="campFilter">
         <option value="ALL">전체 캠페인</option>
         <option value="Weekend">주말 (PIDoN/PIGeoRNN)</option>
-        <option value="PhaseB">Phase B</option>
         <option value="TrackX">Track X</option>
+        <option value="PhaseB">Phase B</option>
+        <option value="PhaseA">Phase A 기준선</option>
       </select>
       <button onclick="fetchStatus(true)">실시간 새로고침</button>
       <button onclick="openConfigModal()">연결 설정</button>
@@ -80,6 +100,8 @@ svg{width:100%;height:115px;display:block;background:#0c121e;border:1px solid #1
   <div class="err-banner" id="errBanner"></div>
 
   <div class="grid" id="gpuGrid"></div>
+
+  <div class="grid4" id="kpiGrid"></div>
 
   <div class="grid">
     <div class="card">
@@ -111,13 +133,61 @@ svg{width:100%;height:115px;display:block;background:#0c121e;border:1px solid #1
     </div>
   </div>
 
+  <div class="card" style="margin-bottom:14px">
+    <h2>
+      <span>형상 · 너겟 예측 종합 순위표 (LOSO Hold-Out vs Phase A 기준선)</span>
+      <span class="controls">
+        <select id="sortMetric">
+          <option value="nugget_mae">정렬: 너겟 MAE 오름차순</option>
+          <option value="center_mae">정렬: 압흔 MAE 오름차순</option>
+          <option value="map_rmse">정렬: 2D 표면 RMSE 오름차순</option>
+          <option value="profile_mae">정렬: 프로파일 MAE 오름차순</option>
+          <option value="energy_p95">정렬: 에너지 잔차 P95 오름차순</option>
+        </select>
+        <span class="pill" id="lbCount">-</span>
+      </span>
+    </h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="text-align:center">순위</th>
+            <th>캠페인</th>
+            <th>아키텍처</th>
+            <th>판정</th>
+            <th class="num">단위</th>
+            <th class="num">너겟 MAE (mm)</th>
+            <th class="num">GBDT 대비 Δ</th>
+            <th class="num">압흔 MAE (mm)</th>
+            <th class="num">표면 RMSE</th>
+            <th class="num">프로파일 MAE</th>
+            <th class="num">에너지 P95</th>
+          </tr>
+        </thead>
+        <tbody id="lbBody"></tbody>
+      </table>
+    </div>
+  </div>
+
   <div class="grid2">
     <div class="card">
-      <h2><span>모델 리더보드 (LOSO Hold-Out 평균)</span><span id="lbCount">-</span></h2>
+      <h2><span>실시간 V-I 인과 품질 · 박리 판별 순위표 (Macro-F1 순)</span><span class="pill" id="causalCount">-</span></h2>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>캠페인</th><th>아키텍처</th><th class="num">단위</th><th class="num">너겟 MAE</th><th class="num">압흔 MAE</th><th class="num">표면 RMSE</th><th class="num">에너지 P95</th></tr></thead>
-          <tbody id="lbBody"></tbody>
+          <thead>
+            <tr>
+              <th style="text-align:center">순위</th>
+              <th>캠페인</th>
+              <th>모델 / Prefix</th>
+              <th>판정</th>
+              <th class="num">폴드</th>
+              <th class="num">Macro-F1</th>
+              <th class="num">박리 재현율</th>
+              <th class="num">정확도</th>
+              <th class="num">보류율</th>
+            </tr>
+          </thead>
+          <tbody id="causalBody"></tbody>
         </table>
       </div>
     </div>
@@ -180,6 +250,29 @@ function fmtAge(sec){
   if(m < 60) return `${m}분 ${r}초 전`;
   const h = Math.floor(m / 60);
   return `${h}시간 ${m % 60}분 전`;
+}
+
+function verdictBadge(v){
+  const map = {
+    improved: ['개선 채택', 'b-improved'],
+    ensemble: ['앙상블 1위', 'b-ensemble'],
+    active: ['가동/신규', 'b-active'],
+    inconclusive: ['보류', 'b-inconclusive'],
+    curve: ['Prefix 곡선', 'b-inconclusive'],
+    worse: ['기각', 'b-worse'],
+    baseline: ['기준선', 'b-baseline'],
+    measured: ['측정됨', 'b-baseline'],
+    running: ['진행중', 'b-active'],
+  };
+  const [label, cls] = map[v] || [v || '-', 'b-baseline'];
+  return `<span class="badge ${cls}">${esc(label)}</span>`;
+}
+
+function rankCell(i){
+  if(i === 1) return `<td class="rk rk1">1위</td>`;
+  if(i === 2) return `<td class="rk rk2">2위</td>`;
+  if(i === 3) return `<td class="rk rk3">3위</td>`;
+  return `<td class="rk">${i}</td>`;
 }
 
 function b64ToBytes(b64){
@@ -276,6 +369,45 @@ function renderSpark(hist){
                   `<polyline fill="none" stroke="#a78bfa" stroke-width="2" points="${pts('g1_util')}"/>`;
 }
 
+function renderKpis(s){
+  const an = s.analysis || {};
+  const bn = an.best_nugget || {};
+  const bs = an.best_surface || {};
+  const bc = an.best_causal || {};
+  const vc = an.verdict_counts || {};
+  const gbdtRef = Number(an.gbdt_ref_nugget || 0.5528);
+  const g05Ref = Number(an.g05_ref_nugget || 0.3818);
+  const pctGain = (bn.nugget_mae != null) ? (((gbdtRef - bn.nugget_mae) / gbdtRef) * 100).toFixed(1) : '-';
+  const dG05 = (bn.nugget_mae != null) ? (bn.nugget_mae - g05Ref).toFixed(4) : '-';
+
+  el('kpiGrid').innerHTML = `
+    <div class="kpi">
+      <div class="lbl">너겟 직경 예측 1위 (${esc(bn.campaign||'-')})</div>
+      <div class="val">${bn.nugget_mae!=null?fmt(bn.nugget_mae)+' mm':'-'}</div>
+      <div class="arm">${esc(bn.arm||'-')}</div>
+      <div class="desc">Phase A GBDT(${gbdtRef.toFixed(3)}) 대비 -${pctGain}% · G05(${g05Ref.toFixed(3)}) 대비 ${dG05} mm</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">2D 표면 형상 복원 1위 (${esc(bs.campaign||'-')})</div>
+      <div class="val">${bs.map_rmse!=null?'RMSE '+fmt(bs.map_rmse):'-'}</div>
+      <div class="arm">${esc(bs.arm||'-')}</div>
+      <div class="desc">프로파일 MAE ${fmt(bs.profile_mae)} · R² ${fmt(bs.map_r2)} · 너겟 ${fmt(bs.nugget_mae)} mm</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">실시간 V-I 품질 판별 1위 (${esc(bc.campaign||'-')})</div>
+      <div class="val">${bc.macro_f1!=null?'F1 '+fmt(bc.macro_f1):'-'}</div>
+      <div class="arm">${esc(bc.arm||'-')}</div>
+      <div class="desc">박리 재현율 ${fmt(bc.sep_recall,3)} · 정확도 ${fmt(bc.accuracy,3)} · 폴드 ${esc(bc.folds||'-')}</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl">Phase B 가설 검증 분석 (H1~H5)</div>
+      <div class="val">채택 ${vc.improved||0} · 보류 ${vc.inconclusive||0} · 기각 ${vc.worse||0}</div>
+      <div class="arm">회귀 ${an.total_regression_models||0}개 · 인과 ${an.total_causal_models||0}개 모델 집계</div>
+      <div class="desc">95% 블록 부트스트랩(5,000회) 대조 검증 및 Phase A 기준선 통합</div>
+    </div>
+  `;
+}
+
 function renderPayload(data, sourceLabel){
   lastPayload = data;
   const s = data.snapshot;
@@ -296,6 +428,8 @@ function renderPayload(data, sourceLabel){
       <div class="metric-row" style="margin-top:8px"><span>전용 VRAM</span><span>${Number(g.mem_mb||0).toLocaleString()} / ${Number(g.tot_mb||0).toLocaleString()} MiB (${esc(g.mem_pct)}%)</span></div>
       <div class="bar"><div class="fill purp" style="width:${Math.min(100,Math.max(0,Number(g.mem_pct||0)))}%"></div></div>
     </div>`).join('');
+
+  renderKpis(s);
 
   const wk = (s.campaigns||{}).weekend || {};
   el('wkBadge').textContent = wk.supervisor_state || '-';
@@ -333,16 +467,55 @@ function renderPayload(data, sourceLabel){
 
   renderSpark(data.history || []);
 
+  // Regression Leaderboard with campaign filter & sort metric
   const flt = el('campFilter').value;
-  const rows = (s.leaderboard||[]).filter(r=>flt==='ALL'||r.campaign===flt);
+  const sortKey = el('sortMetric').value;
+  let rows = (s.leaderboard||[]).filter(r=>flt==='ALL'||r.campaign===flt);
+  rows = [...rows].sort((a,b)=>{
+    const av = a[sortKey]==null?999999:Number(a[sortKey]);
+    const bv = b[sortKey]==null?999999:Number(b[sortKey]);
+    if(av !== bv) return av - bv;
+    return (a.nugget_mae??999) - (b.nugget_mae??999);
+  });
   el('lbCount').textContent = `${rows.length}개 모델`;
-  const validNugs = rows.map(r=>r.nugget_mae).filter(v=>v!==null&&v!==undefined);
-  const minNug = validNugs.length ? Math.min(...validNugs) : 999;
-  el('lbBody').innerHTML = rows.map(r=>`<tr>
-    <td>${esc(r.campaign)}</td><td>${esc(r.arm)}</td><td class="num">${esc(r.units)}</td>
-    <td class="num ${r.nugget_mae===minNug?'best':''}">${fmt(r.nugget_mae)}</td>
-    <td class="num">${fmt(r.center_mae)}</td><td class="num">${fmt(r.map_rmse)}</td>
-    <td class="num">${r.energy_p95==null?'-':Number(r.energy_p95).toExponential(2)}</td>
+  const validVals = rows.map(r=>r[sortKey]).filter(v=>v!==null&&v!==undefined);
+  const minVal = validVals.length ? Math.min(...validVals) : 999999;
+
+  el('lbBody').innerHTML = rows.map((r,idx)=>{
+    const rank = idx + 1;
+    const d = r.delta_vs_gbdt;
+    const dTxt = d==null?'-':`${d>0?'+':''}${Number(d).toFixed(4)}`;
+    const dCls = d==null?'':(d<0?'good':(d>0?'bad':''));
+    const ciTitle = r.ci_vs_g05 ? `title="G05 대비 95% CI: ${r.ci_vs_g05.delta} [${r.ci_vs_g05.low}, ${r.ci_vs_g05.high}]"` : '';
+    return `<tr ${ciTitle}>
+      ${rankCell(rank)}
+      <td>${esc(r.campaign)}</td>
+      <td>${esc(r.arm)}</td>
+      <td>${verdictBadge(r.verdict)}</td>
+      <td class="num">${esc(r.units)}</td>
+      <td class="num ${sortKey==='nugget_mae'&&r.nugget_mae===minVal?'best':''}">${fmt(r.nugget_mae)}</td>
+      <td class="num ${dCls}">${dTxt}</td>
+      <td class="num ${sortKey==='center_mae'&&r.center_mae===minVal?'best':''}">${fmt(r.center_mae)}</td>
+      <td class="num ${sortKey==='map_rmse'&&r.map_rmse===minVal?'best':''}">${fmt(r.map_rmse)}</td>
+      <td class="num ${sortKey==='profile_mae'&&r.profile_mae===minVal?'best':''}">${fmt(r.profile_mae)}</td>
+      <td class="num ${sortKey==='energy_p95'&&r.energy_p95===minVal?'best':''}">${r.energy_p95==null?'-':Number(r.energy_p95).toExponential(2)}</td>
+    </tr>`;
+  }).join('');
+
+  // Causal V-I Quality Ranking
+  let crows = (s.causal_leaderboard||[]).filter(r=>flt==='ALL'||r.campaign===flt);
+  el('causalCount').textContent = `${crows.length}개 모델`;
+  const maxF1 = crows.length && crows[0].macro_f1!=null ? Math.max(...crows.map(c=>c.macro_f1??-1)) : -1;
+  el('causalBody').innerHTML = crows.map((r,idx)=>`<tr>
+    ${rankCell(idx+1)}
+    <td>${esc(r.campaign)}</td>
+    <td>${esc(r.arm)}</td>
+    <td>${verdictBadge(r.verdict)}</td>
+    <td class="num">${esc(r.folds)}</td>
+    <td class="num ${r.macro_f1===maxF1?'best':''}">${fmt(r.macro_f1)}</td>
+    <td class="num">${fmt(r.sep_recall)}</td>
+    <td class="num">${fmt(r.accuracy)}</td>
+    <td class="num">${fmt(r.referral)}</td>
   </tr>`).join('');
 
   el('recBody').innerHTML = (s.recent_units||[]).map(r=>`<tr>
@@ -478,6 +651,7 @@ function clearSavedCfg(){
 }
 
 el('campFilter').addEventListener('change', ()=>{ if(lastPayload) renderPayload(lastPayload, 'LOCAL_VIEW'); });
+el('sortMetric').addEventListener('change', ()=>{ if(lastPayload) renderPayload(lastPayload, 'LOCAL_VIEW'); });
 
 activeCfg = loadConfig();
 updateHeartbeatUI();
