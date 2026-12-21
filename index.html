@@ -3,211 +3,706 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PIDoN · PIGeoRNN 듀얼 GPU 자율 연구 대시보드</title>
+<title>PIDoN · PIGeoRNN 듀얼 GPU 연구 대시보드</title>
 <style>
-:root{--bg:#0b0f17;--card:#121927;--line:#222f47;--txt:#e6edf7;--muted:#8fa3c0;--ok:#18b981;--warn:#f59e0b;--bad:#ef4444;--acc:#38bdf8;--acc2:#a78bfa;}
+:root{
+  --bg:#09090B;
+  --surf:#13141A;
+  --surf2:#1B1D26;
+  --surf3:#222531;
+  --line:#272A36;
+  --line2:#383E4F;
+  --txt:#F4F5F7;
+  --txt2:#B0B8C9;
+  --muted:#8B94A8;
+  --run:#3B82F6;
+  --run-txt:#60A5FA;
+  --run-dim:rgba(59,130,246,0.15);
+  --indigo:#818CF8;
+  --indigo-dim:rgba(129,140,248,0.15);
+  --ok:#10B981;
+  --ok-txt:#34D399;
+  --ok-dim:rgba(16,185,129,0.14);
+  --arch:rgba(16,185,129,0.22);
+  --arch-txt:#94A3B8;
+  --warn:#F59E0B;
+  --warn-txt:#FBBF24;
+  --warn-dim:rgba(245,158,11,0.15);
+  --bad:#EF4444;
+  --bad-txt:#F87171;
+  --bad-dim:rgba(239,68,68,0.16);
+  --idle:#64748B;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:"Malgun Gothic","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif;line-height:1.45;padding:16px}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--txt);
+  font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",system-ui,-apple-system,sans-serif;
+  font-size:13px;
+  line-height:1.5;
+  padding:20px 18px 40px;
+  -webkit-font-smoothing:antialiased;
+}
 .wrap{max-width:1360px;margin:0 auto}
-header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;padding:14px 18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
-h1{font-size:18px;margin:0;font-weight:700;letter-spacing:-0.2px}
-.sub{font-size:12px;color:var(--muted);margin-top:3px}
-.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--line);background:#0e1522}
-.pill.sec{color:#7ef2c6;border-color:rgba(24,185,129,.35)}
-.dot{width:8px;height:8px;border-radius:50%}
-.ONLINE .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
-.DELAYED .dot{background:var(--warn)}
-.OFFLINE .dot,.WAIT .dot{background:var(--bad)}
+
+@keyframes pulseRun{
+  0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(59,130,246,0.55)}
+  50%{opacity:.78;box-shadow:0 0 0 4px rgba(59,130,246,0)}
+}
+
+/* Header */
+header{
+  display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;
+  padding:15px 20px;margin-bottom:14px;
+  background:var(--surf);border:1px solid var(--line);border-radius:12px;
+}
+h1{font-size:16.5px;margin:0;font-weight:700;letter-spacing:-0.02em;color:var(--txt)}
+.sub{font-size:12px;color:var(--txt2);margin-top:3px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.spec-tip{
+  color:var(--muted);cursor:help;border-bottom:1px dashed var(--line2);padding-bottom:1px;font-size:11.5px;
+}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.status-group{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:5px 11px;border-radius:8px;background:var(--bg);border:1px solid var(--line);
+  font-size:12px;color:var(--txt2);font-variant-numeric:tabular-nums;
+}
+.v-div{width:1px;height:22px;background:var(--line2)}
+.action-group{display:inline-flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--idle);flex-shrink:0}
+.dot.online{background:var(--ok)}
+.dot.run{background:var(--run);animation:pulseRun 2s infinite}
+.dot.warn{background:var(--warn)}
+.dot.bad{background:var(--bad)}
+.dot.arch{background:var(--arch-txt)}
+
+button,select,input,textarea{
+  font-family:inherit;font-size:12px;color:var(--txt);
+  background:var(--surf2);border:1px solid var(--line2);border-radius:8px;
+  padding:6px 12px;
+}
+button{cursor:pointer;font-weight:600;transition:background .15s,border-color .15s}
+button:hover,select:hover{background:var(--surf3);border-color:#525A72}
+button.btn-subtle{background:var(--surf2);border-color:var(--line);color:var(--txt2);padding:4px 10px;font-size:11.5px}
+button.btn-subtle:hover{background:var(--surf3);color:var(--txt);border-color:var(--line2)}
+button.btn-pill{
+  background:transparent;border:1px solid var(--line);color:var(--txt2);
+  padding:4px 10px;border-radius:999px;font-size:11.5px;font-weight:600;
+}
+button.btn-pill:hover{background:var(--surf2);color:var(--txt)}
+button.btn-pill.active{background:var(--run-dim);border-color:rgba(59,130,246,0.45);color:var(--run-txt)}
+label.chk{
+  display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--txt2);
+  cursor:pointer;padding:5px 10px;border:1px solid var(--line2);border-radius:8px;background:var(--surf2);
+}
+label.chk input{width:auto;margin:0;padding:0;accent-color:var(--run)}
+
+/* Global Navigation Tabs directly beneath header */
+.tabs{
+  display:flex;flex-wrap:wrap;gap:6px;padding:5px;margin-bottom:16px;
+  background:var(--surf);border:1px solid var(--line);border-radius:10px;
+}
+.tab-btn{
+  background:transparent;border:1px solid transparent;color:var(--txt2);
+  padding:7px 15px;border-radius:7px;font-size:12.5px;font-weight:600;
+}
+.tab-btn:hover{color:var(--txt);background:var(--surf2);border-color:transparent}
+.tab-btn.active{background:var(--surf2);color:var(--txt);border-color:var(--line2);box-shadow:inset 0 -2px 0 var(--run)}
+.tab-pane{display:none}
+.tab-pane.active{display:block}
+
+/* Grids & Cards */
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.v2-split{display:grid;grid-template-columns:30% 70%;gap:0;align-items:start}
+.v2-left{padding-right:20px;border-right:1px solid var(--line)}
+.v2-right{padding-left:20px;min-width:0}
+@media (max-width:1120px){
+  .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .v2-split{grid-template-columns:1fr}
+  .v2-left{padding-right:0;padding-bottom:16px;border-right:none;border-bottom:1px solid var(--line);margin-bottom:16px}
+  .v2-right{padding-left:0}
+}
+@media (max-width:760px){.grid2,.grid4{grid-template-columns:1fr}}
+
+.card{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.card-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.card-h h2{font-size:14.5px;font-weight:700;margin:0;color:var(--txt);letter-spacing:-0.01em}
 .controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-button,select,input,textarea{background:#0e1522;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
-button{cursor:pointer;font-weight:600}
-button:hover{border-color:var(--acc)}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px;margin-bottom:14px}
-.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:14px}
-.grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
-@media (max-width:960px){.grid2{grid-template-columns:1fr}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
-.card h2{font-size:14px;margin:0 0 10px 0;color:#c9d8ef;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.kpi{background:linear-gradient(180deg,#131c2c,#0f1623);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.kpi .lbl{font-size:11px;color:var(--muted);font-weight:600}
-.kpi .val{font-size:20px;font-weight:800;margin:4px 0 2px 0;color:#f1f5f9}
-.kpi .arm{font-size:12px;color:var(--acc);font-weight:700;word-break:break-all}
-.kpi .desc{font-size:11px;color:#9eb3cf;margin-top:4px}
-.metric-row{display:flex;justify-content:space-between;font-size:13px;margin:6px 0 3px 0;gap:8px}
-.bar{height:9px;background:#0a0f18;border-radius:999px;overflow:hidden;border:1px solid #1b263b}
-.fill{height:100%;background:linear-gradient(90deg,var(--acc),var(--ok));transition:width .35s ease}
-.fill.purp{background:linear-gradient(90deg,var(--acc2),var(--acc))}
-.fill.amber{background:linear-gradient(90deg,var(--warn),#fb923c)}
-.stats-mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.mini{background:#0d1421;border:1px solid #1c273c;border-radius:8px;padding:7px 9px;text-align:center}
-.mini .k{font-size:11px;color:var(--muted)}
-.mini .v{font-size:14px;font-weight:700;margin-top:2px}
+.meta{font-size:11.5px;color:var(--muted)}
+.sec-div{border:none;border-top:1px solid var(--line);margin:14px 0}
+.sec-title{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;font-size:12.5px;font-weight:700;color:var(--txt)}
+
+/* Tags */
+.tag{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:6px;
+  font-size:11px;font-weight:600;background:var(--surf2);color:var(--txt2);border:1px solid var(--line);
+  white-space:nowrap;
+}
+.tag.run{background:var(--run-dim);color:var(--run-txt);border-color:rgba(59,130,246,0.35)}
+.tag.indigo{background:var(--indigo-dim);color:var(--indigo);border-color:rgba(129,140,248,0.35)}
+.tag.ok{background:var(--ok-dim);color:var(--ok-txt);border-color:rgba(16,185,129,0.32)}
+.tag.arch{background:var(--arch);color:var(--arch-txt);border-color:rgba(16,185,129,0.22)}
+.tag.warn{background:var(--warn-dim);color:var(--warn-txt);border-color:rgba(245,158,11,0.35)}
+.tag.bad{background:var(--bad-dim);color:var(--bad-txt);border-color:rgba(239,68,68,0.4)}
+.tag.idle{background:var(--surf2);color:var(--muted);border-color:var(--line)}
+
+/* Progress Bars */
+.mrow{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--txt2);margin:8px 0 4px;gap:8px}
+.mrow strong{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:7px;background:var(--bg);border-radius:999px;overflow:hidden;border:1px solid var(--line)}
+.fill{height:100%;border-radius:999px;background:var(--run);transition:width .3s ease}
+.fill.ok{background:var(--ok)}
+.fill.arch{background:rgba(16,185,129,0.48)}
+.fill.warn{background:var(--warn)}
+.fill.bad{background:var(--bad)}
+.fill.mut{background:var(--idle)}
+
+/* GPU Card */
+.gpu-card{background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.gpu-card.vram-danger{border-color:rgba(239,68,68,0.45)}
+.gpu-card.vram-warn{border-color:rgba(245,158,11,0.38)}
+.gpu-hdr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.gpu-hdr h2{margin:0;font-size:14.5px;font-weight:700;color:var(--txt)}
+.gpu-meta{font-size:12px;color:var(--txt2);font-variant-numeric:tabular-nums}
+.gpu-foot{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding-top:8px;margin-top:2px;border-top:1px solid var(--line);
+  font-size:12px;color:var(--txt2);
+}
+.gpu-task{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--txt)}
+
+/* Unified 4-row KPI Cards */
+.kpi{
+  background:var(--surf);border:1px solid var(--line);border-radius:12px;padding:15px 16px;
+  display:flex;flex-direction:column;justify-content:space-between;gap:5px;
+}
+.kpi-r1{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11.5px;color:var(--txt2);font-weight:600}
+.kpi-r2{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:2px 0}
+.kpi-val{font-size:21px;font-weight:700;letter-spacing:-0.02em;color:var(--txt);font-variant-numeric:tabular-nums}
+.unit-pill{
+  font-size:10.5px;font-weight:700;color:var(--txt2);background:var(--surf2);
+  border:1px solid var(--line2);border-radius:4px;padding:1px 6px;
+}
+.kpi-r3{font-size:12px;font-weight:600;color:var(--run-txt);word-break:break-all}
+.kpi-r3.neutral{color:var(--txt2);font-weight:500}
+.kpi-r4{font-size:11.5px;color:var(--muted);line-height:1.4}
+.stack-bar{display:flex;height:7px;border-radius:999px;overflow:hidden;background:var(--bg);border:1px solid var(--line);margin:3px 0 4px}
+.stack-seg{height:100%}
+
+/* Throughput Box */
+.eta-box{
+  margin-top:12px;padding:9px 11px;border-radius:8px;
+  background:var(--surf2);border:1px solid var(--line);
+  font-size:12px;color:var(--txt2);font-variant-numeric:tabular-nums;
+}
+.eta-box strong{color:var(--txt)}
+
+/* Mini Wave Grid & Collapsibles */
+.mini-grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+@media (max-width:560px){.mini-grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mini{background:var(--surf2);border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:center}
+.mini .k{font-size:11px;color:var(--muted);font-weight:600}
+.mini .v{font-size:12px;font-weight:700;color:var(--txt);margin-top:2px;font-variant-numeric:tabular-nums}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.chip{font-size:11px;padding:3px 8px;border-radius:6px;background:#0d1421;border:1px solid #1f2b42;color:var(--muted)}
-.chip.on{border-color:rgba(24,185,129,.45);color:#7ef2c6}
-.badge{display:inline-block;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #26344f;background:#0e1522;color:#b8c7dc}
-.b-improved{border-color:rgba(24,185,129,.5);background:rgba(24,185,129,.12);color:#6ee7b7}
-.b-ensemble{border-color:rgba(56,189,248,.5);background:rgba(56,189,248,.12);color:#7dd3fc}
-.b-active{border-color:rgba(167,139,250,.55);background:rgba(167,139,250,.15);color:#ddd6fe}
-.b-inconclusive,.b-curve{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.12);color:#fcd34d}
-.b-worse{border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.12);color:#fca5a5}
-.b-baseline{border-color:rgba(143,163,192,.35);background:rgba(143,163,192,.08);color:#cbd5e1}
-table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{padding:7px 8px;border-bottom:1px solid #1b2538;text-align:left;white-space:nowrap}
-th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card);z-index:1}
+.chip{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:11.5px;padding:3px 9px;border-radius:6px;
+  background:var(--surf2);border:1px solid var(--line);color:var(--txt2);
+}
+.chip.done{color:var(--arch-txt);border-color:rgba(16,185,129,0.25);background:rgba(16,185,129,0.08)}
+.chip.run{color:var(--run-txt);border-color:rgba(59,130,246,0.4);background:var(--run-dim);font-weight:600}
+.chip.idle{color:var(--muted)}
+
+details.sub-fold{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:var(--surf2)}
+details.sub-fold summary{
+  list-style:none;cursor:pointer;padding:7px 11px;font-size:12px;color:var(--txt2);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;
+}
+details.sub-fold summary::-webkit-details-marker{display:none}
+details.sub-fold .fold-body{padding:2px 11px 10px;border-top:1px solid var(--line)}
+
+details.arch-fold{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:rgba(27,29,38,0.55)}
+details.arch-fold summary{
+  list-style:none;cursor:pointer;padding:9px 12px;font-size:12px;color:var(--arch-txt);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:600;
+}
+details.arch-fold summary::-webkit-details-marker{display:none}
+details.arch-fold summary:hover{color:var(--txt)}
+details.arch-fold .fold-body{padding:8px 12px 12px;border-top:1px solid var(--line)}
+
+/* Service Health 2x3 Grid */
+.svc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (max-width:480px){.svc-grid{grid-template-columns:1fr}}
+.svc-item{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:8px 10px;border-radius:8px;background:var(--surf2);border:1px solid var(--line);
+}
+.svc-name{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;color:var(--txt)}
+.svc-det{font-size:11px;color:var(--txt2);text-align:right;font-variant-numeric:tabular-nums}
+
+/* Disk Bars */
+.disk-row{margin:7px 0}
+.disk-hdr{display:flex;justify-content:space-between;font-size:11.5px;color:var(--txt2);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.disk-hdr strong{color:var(--txt);font-weight:600}
+
+/* Quota Split Bars */
+.qbar-box{padding:11px 12px;background:var(--surf2);border:1px solid var(--line);border-radius:8px}
+.qbar-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;color:var(--txt2);margin-bottom:8px}
+.qbar-note{
+  display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--warn-txt);
+  background:var(--warn-dim);border:1px solid rgba(245,158,11,0.35);border-radius:5px;padding:1px 6px;
+}
+.qbar-row{display:grid;grid-template-columns:92px 1fr 118px;align-items:center;gap:10px;font-size:11.5px;margin:8px 0}
+.qbar-row .qlbl{color:var(--txt);font-weight:600;white-space:nowrap}
+.qbar-row .qtrack{position:relative;height:10px;background:var(--bg);border:1px solid var(--line2);border-radius:5px}
+.qbar-row .qfill{height:100%;border-radius:4px;transition:width .3s ease}
+.qbar-row .qtick{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--warn)}
+.qbar-row .qval{text-align:right;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto;max-height:500px}
+.tbl-cap{font-size:11.5px;color:var(--muted);margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--txt2);font-weight:600;font-size:11.5px;position:sticky;top:0;background:var(--surf2);z-index:1;border-bottom:1px solid var(--line2)}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{color:var(--txt)}
+tbody tr:nth-child(even){background:rgba(255,255,255,0.018)}
+tbody tr:hover{background:rgba(59,130,246,0.06)}
+tbody tr.clickable{cursor:pointer}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.tbl-wrap{overflow-x:auto;max-height:430px}
-.best{color:#5eead4;font-weight:700}
-.good{color:#6ee7b7}
-.bad{color:#fca5a5}
-.rk{font-weight:800;text-align:center}
-.rk1{color:#fde047}
-.rk2{color:#e2e8f0}
-.rk3{color:#fdba74}
-svg{width:100%;height:115px;display:block;background:#0c121e;border:1px solid #1a2438;border-radius:8px}
-.modal{position:fixed;inset:0;background:rgba(7,10,16,.88);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
-.modal-box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;width:min(440px,100%);text-align:left}
-.modal-box h2{margin:0 0 6px 0;font-size:16px}
-.modal-box input,.modal-box textarea{width:100%;margin:8px 0 10px 0;font-family:monospace;font-size:12px}
+.best{color:var(--ok-txt);font-weight:700}
+.good{color:var(--ok-txt)}
+.warn-t{color:var(--warn-txt)}
+.bad{color:var(--bad-txt)}
+.muted{color:var(--muted)}
+.sec-t{color:var(--txt2)}
+.rk{text-align:center;color:var(--txt2);font-weight:600}
+.rk1{color:var(--txt);font-weight:700}
+.tbl-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;font-size:12px;color:var(--txt2)}
+
+/* Charts */
+.chart-box{position:relative;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;font-size:12px;color:var(--txt2)}
+.leg-item{display:inline-flex;align-items:center;gap:6px}
+.leg-dot{width:14px;height:2.5px;border-radius:2px}
+.leg-dot.dash{background:repeating-linear-gradient(90deg,currentColor 0 4px,transparent 4px 7px);height:2px}
+.canvas-wrap{position:relative;width:100%}
+canvas.chart{width:100%;height:260px;display:block;cursor:crosshair}
+canvas.gpu-spark{width:100%;height:78px;display:block;cursor:crosshair}
+.tooltip{
+  position:absolute;pointer-events:none;display:none;z-index:15;
+  background:rgba(19,20,26,0.97);border:1px solid var(--line2);border-radius:8px;
+  padding:8px 11px;font-size:11.5px;color:var(--txt);box-shadow:0 8px 24px rgba(0,0,0,0.5);
+  min-width:176px;
+}
+.tooltip .tt-h{font-weight:700;margin-bottom:4px;color:var(--txt);border-bottom:1px solid var(--line);padding-bottom:3px}
+.tooltip .tt-r{display:flex;justify-content:space-between;gap:12px;margin:2px 0;font-variant-numeric:tabular-nums}
+.note{font-size:11.5px;color:var(--muted);margin-top:10px}
+
+/* Detail Drawer & Modal */
+.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,0.62);display:none;justify-content:flex-end;z-index:30}
+.drawer-bg.open{display:flex}
+.drawer{
+  width:min(420px,100%);height:100%;background:var(--surf);border-left:1px solid var(--line2);
+  padding:20px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;
+}
+.drawer-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px}
+.drawer-h h3{margin:0;font-size:15px;color:var(--txt);word-break:break-all}
+.kv-list{display:flex;flex-direction:column;gap:0}
+.kv-row{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:9px 0;border-bottom:1px solid var(--line);font-size:12.5px;
+}
+.kv-row .k{color:var(--txt2)}
+.kv-row .v{color:var(--txt);font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,0.78);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal-box{background:var(--surf);border:1px solid var(--line2);border-radius:12px;padding:22px;width:min(440px,100%)}
+.modal-box h2{margin:0 0 6px;font-size:15px}
+.modal-box input,.modal-box textarea{width:100%;margin:6px 0 12px;font-family:monospace;font-size:12px}
 .btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
-.btn-danger{border-color:rgba(239,68,68,.5);color:#fca5a5}
-.err-banner{display:none;margin-bottom:12px;padding:10px 14px;border-radius:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.4);color:#fecaca;font-size:12px}
+.btn-danger{border-color:rgba(248,113,113,0.45);color:var(--bad-txt)}
+.err-banner{display:none;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:var(--bad-dim);border:1px solid rgba(239,68,68,0.4);color:var(--bad-txt);font-size:12px}
 </style>
 </head>
 <body>
 <div class="wrap">
+  <!-- Row 1: Global Header -->
   <header>
     <div>
-      <h1>PIDoN · PIGeoRNN 듀얼 GPU 자율 연구 대시보드</h1>
-      <div class="sub" id="hwMeta">연결 정보 확인 중...</div>
+      <h1>PIDoN · PIGeoRNN 듀얼 GPU 연구 대시보드</h1>
+      <div class="sub">
+        <span id="hdrCollected">최종 수집 대기 중...</span>
+        <span class="spec-tip" id="hdrSpec" title="워크스테이션 사양 확인 중">워크스테이션 사양 ⓘ</span>
+      </div>
     </div>
-    <div class="controls">
-      <span class="pill WAIT" id="connPill"><span class="dot"></span><span id="connTxt">CONNECTING</span></span>
-      <span class="pill" id="hbTxt">하트비트: -</span>
-      <span class="pill sec" id="secTxt">AES-256-GCM</span>
-      <select id="campFilter">
-        <option value="ALL">전체 캠페인</option>
-        <option value="Weekend">주말 (PIDoN/PIGeoRNN)</option>
-        <option value="TrackX">Track X</option>
-        <option value="PhaseB">Phase B</option>
-        <option value="PhaseA">Phase A 기준선</option>
-      </select>
-      <button onclick="fetchStatus(true)">실시간 새로고침</button>
-      <button onclick="openConfigModal()">연결 설정</button>
+    <div class="hdr-right">
+      <div class="status-group" id="connGroup" title="암호화 채널: AES-256-GCM">
+        <span class="dot" id="connDot"></span>
+        <span id="connTxt">CONNECTING</span>
+        <span class="muted">·</span>
+        <span id="hbTxt">대기 중</span>
+      </div>
+      <span class="v-div"></span>
+      <div class="action-group">
+        <button onclick="fetchStatus(true)">↻ 새로고침</button>
+        <button onclick="openConfigModal()">⚙ 연결 설정</button>
+      </div>
     </div>
   </header>
 
   <div class="err-banner" id="errBanner"></div>
 
-  <div class="grid" id="gpuGrid"></div>
+  <!-- Row 2: Global Navigation Tabs directly beneath Header -->
+  <nav class="tabs" id="tabBar" aria-label="대시보드 주요 메뉴">
+    <button class="tab-btn active" data-tab="live">실시간 진행 · Wave V3/V2</button>
+    <button class="tab-btn" data-tab="zerofew">Zero-Shot · Few-Shot 전이</button>
+    <button class="tab-btn" data-tab="leader">전체 모델 순위표</button>
+    <button class="tab-btn" data-tab="lit">문헌 스카우트</button>
+    <button class="tab-btn" data-tab="all">전체 보기</button>
+  </nav>
 
-  <div class="grid4" id="kpiGrid"></div>
+  <!-- TAB 1: LIVE & WAVE V3/V2 -->
+  <section class="tab-pane active" data-pane="live">
+    <!-- Integrated Dual-GPU Cards -->
+    <div class="grid2" id="gpuGrid"></div>
 
-  <div class="grid">
-    <div class="card">
-      <h2><span>주말 PIDoN + PIGeoRNN 본실험</span><span id="wkBadge">-</span></h2>
-      <div class="metric-row"><span>전체 진행률</span><span id="wkTotalTxt">-</span></div>
-      <div class="bar"><div class="fill purp" id="wkTotalBar" style="width:0%"></div></div>
-      <div id="wkWaves"></div>
-      <div class="chips" id="wkWorkers"></div>
-    </div>
+    <!-- Unified 4-Card KPI Row -->
+    <div class="grid4" id="kpiGrid"></div>
 
-    <div class="card">
-      <h2><span>선행 가동 캠페인 (Phase B &amp; Track X)</span><span id="preBadge">-</span></h2>
-      <div class="metric-row"><span>Phase B (Dual GPU)</span><span id="pbTxt">-</span></div>
-      <div class="bar"><div class="fill" id="pbBar" style="width:0%"></div></div>
-      <div class="chips" id="pbBlocks"></div>
-      <div class="metric-row" style="margin-top:12px"><span>Track X 확장</span><span id="txTxt">-</span></div>
-      <div class="bar"><div class="fill amber" id="txBar" style="width:0%"></div></div>
-      <div class="chips" id="txArms"></div>
-    </div>
-
-    <div class="card">
-      <h2><span>시스템 데몬 &amp; 디스크 · Ollama 0-VRAM</span></h2>
-      <div class="chips" id="daemonChips"></div>
-      <div class="stats-mini" id="diskGrid"></div>
-      <div style="margin-top:10px">
-        <div class="metric-row"><span>최근 GPU 가동률 추이 (GPU0=하늘, GPU1=보라)</span></div>
-        <svg id="sparkSvg" viewBox="0 0 400 100" preserveAspectRatio="none"></svg>
+    <!-- Wave V3 Breakthrough Cross-Panel Matrix -->
+    <div class="card" style="border-color:rgba(16,185,129,0.35)">
+      <div class="card-h">
+        <h2>Wave V3 돌파구 · Thermo-Invariant Dual PIDoN × PIGeoRNN</h2>
+        <span class="tag ok" id="v3Badge">-</span>
+      </div>
+      <div class="v2-split">
+        <div class="v2-left">
+          <div class="mrow"><strong>전체 큐 진행</strong><strong id="v3TotalTxt">-</strong></div>
+          <div class="bar"><div class="fill ok" id="v3TotalBar" style="width:0%"></div></div>
+          <div id="v3TierBars" style="margin-top:10px"></div>
+          <div class="eta-box" id="v3EtaBox">처리 속도 및 ETA 집계 중...</div>
+          <div class="sec-title" style="margin-top:12px;margin-bottom:4px"><span>Wave V3 전용 워커</span></div>
+          <div class="chips" id="v3WorkerChips" style="margin-top:4px"></div>
+        </div>
+        <div class="v2-right">
+          <div class="tbl-cap">단위: 너겟 MAE (mm) · 열균형 FV (η=0.65, h=15k) + 국소 계면 ContinuousPIDoN + Gradient 격리 표면 연산자 · 배경 음영: ≤0.35 초록 / 0.55–0.75 황색 / &gt;0.75 적색</div>
+          <div class="tbl-wrap" style="max-height:310px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Wave V3 아키텍처</th>
+                  <th class="num">W0002 (mm)</th>
+                  <th class="num">W0011 (mm)</th>
+                  <th class="num">W0015 (mm)</th>
+                  <th class="num">판재 평균 MAE</th>
+                  <th class="num">에너지 P95</th>
+                  <th class="num">평균 소요</th>
+                </tr>
+              </thead>
+              <tbody id="v3MatrixBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="card" style="margin-bottom:14px">
-    <h2>
-      <span>형상 · 너겟 예측 종합 순위표 (LOSO Hold-Out vs Phase A 기준선)</span>
-      <span class="controls">
-        <select id="sortMetric">
-          <option value="nugget_mae">정렬: 너겟 MAE 오름차순</option>
-          <option value="center_mae">정렬: 압흔 MAE 오름차순</option>
-          <option value="map_rmse">정렬: 2D 표면 RMSE 오름차순</option>
-          <option value="profile_mae">정렬: 프로파일 MAE 오름차순</option>
-          <option value="energy_p95">정렬: 에너지 잔차 P95 오름차순</option>
-        </select>
-        <span class="pill" id="lbCount">-</span>
-      </span>
-    </h2>
-    <div class="tbl-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th style="text-align:center">순위</th>
-            <th>캠페인</th>
-            <th>아키텍처</th>
-            <th>판정</th>
-            <th class="num">단위</th>
-            <th class="num">너겟 MAE (mm)</th>
-            <th class="num">GBDT 대비 Δ</th>
-            <th class="num">압흔 MAE (mm)</th>
-            <th class="num">표면 RMSE</th>
-            <th class="num">프로파일 MAE</th>
-            <th class="num">에너지 P95</th>
-          </tr>
-        </thead>
-        <tbody id="lbBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="grid2">
+    <!-- Wave V2 Cross-Panel Matrix (30:70 split) -->
     <div class="card">
-      <h2><span>실시간 V-I 인과 품질 · 박리 판별 순위표 (Macro-F1 순)</span><span class="pill" id="causalCount">-</span></h2>
+      <div class="card-h">
+        <h2>Wave V2 아키텍처 × 판재 교차 매트릭스</h2>
+        <span class="tag run" id="v2Badge">-</span>
+      </div>
+      <div class="v2-split">
+        <div class="v2-left">
+          <div class="mrow"><strong>전체 큐 진행</strong><strong id="v2TotalTxt">-</strong></div>
+          <div class="bar"><div class="fill" id="v2TotalBar" style="width:0%"></div></div>
+          <div id="v2TierBars" style="margin-top:10px"></div>
+          <div class="eta-box" id="v2EtaBox">처리 속도 및 ETA 집계 중...</div>
+          <div class="sec-title" style="margin-top:12px;margin-bottom:4px"><span>Wave V2 전용 워커</span></div>
+          <div class="chips" id="v2WorkerChips" style="margin-top:4px"></div>
+        </div>
+        <div class="v2-right">
+          <div class="tbl-cap">단위: 너겟 MAE (mm) · 괄호 (n/3)은 P0 완료 시드 수 · 평균 MAE는 완료 판재 동일가중 평균 · 배경 음영: ≤0.35 초록 / 0.55–0.75 황색 / &gt;0.75 적색</div>
+          <div class="tbl-wrap" style="max-height:310px">
+            <table>
+              <thead>
+                <tr>
+                  <th>Wave V2 아키텍처</th>
+                  <th class="num">W0002 (mm)</th>
+                  <th class="num">W0011 (mm)</th>
+                  <th class="num">W0015 (mm)</th>
+                  <th class="num">판재 평균 MAE</th>
+                  <th class="num">에너지 P95</th>
+                  <th class="num">평균 소요</th>
+                </tr>
+              </thead>
+              <tbody id="v2MatrixBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Balanced 2-Column Operations & System Row -->
+    <div class="grid2" style="align-items:start">
+      <!-- Left: Active Campaigns & Collapsed Archive -->
+      <div class="card" style="margin-bottom:0">
+        <div class="card-h">
+          <h2>진행 중 캠페인 및 완료 아카이브</h2>
+          <span class="meta" id="supModeLbl">-</span>
+        </div>
+
+        <div class="sec-title">
+          <span>Track X 고해상도 확장</span>
+          <span id="txStateTag" class="tag idle">-</span>
+        </div>
+        <div class="mrow"><span>전체 진행</span><strong id="txTxt">-</strong></div>
+        <div class="bar"><div class="fill" id="txBar" style="width:0%"></div></div>
+        <div class="chips" id="txArms"></div>
+
+        <hr class="sec-div">
+
+        <div class="sec-title">
+          <span>Weekend 본실험 (PIDoN · PIGeoRNN)</span>
+          <span class="tag idle" id="wkStateTag">Wave V2 우선</span>
+        </div>
+        <div class="mrow"><span>전체 진행</span><strong id="wkTotalTxt">-</strong></div>
+        <div class="bar"><div class="fill mut" id="wkTotalBar" style="width:0%"></div></div>
+        <div class="mini-grid4" id="wkWaves"></div>
+        <div class="meta" style="margin-top:8px">Wave V2 핵심 큐 완료 후 유휴 슬롯에서 자동 재개됨</div>
+        <details class="sub-fold">
+          <summary><span id="wkFoldSum">워커 슬롯 현황</span><span class="muted">▾</span></summary>
+          <div class="fold-body"><div class="chips" id="wkWorkers" style="margin-top:8px"></div></div>
+        </details>
+
+        <details class="arch-fold" id="pbArchiveFold">
+          <summary>
+            <span id="pbArchTitle">✓ Phase B 선행 캠페인 완료 (아카이브)</span>
+            <span class="meta" id="pbArchMeta">- ▾</span>
+          </summary>
+          <div class="fold-body">
+            <div class="mrow"><span>아카이브 완료</span><strong id="pbTxt">-</strong></div>
+            <div class="bar"><div class="fill arch" id="pbBar" style="width:100%"></div></div>
+            <div class="chips" id="pbBlocks"></div>
+          </div>
+        </details>
+      </div>
+
+      <!-- Right: System Health, Disks & Quota -->
+      <div class="card" style="margin-bottom:0">
+        <div class="card-h">
+          <h2>시스템 헬스 · 디스크 · 주간 쿼터</h2>
+          <span class="meta" id="sysHealthSummary">-</span>
+        </div>
+
+        <div class="svc-grid" id="svcGrid"></div>
+
+        <hr class="sec-div">
+
+        <div class="sec-title"><span>디스크 사용량 (GiB)</span></div>
+        <div id="diskGrid"></div>
+
+        <hr class="sec-div">
+
+        <div class="qbar-box" id="quotaBarBox"></div>
+      </div>
+    </div>
+
+    <!-- Recent Completed Units Table -->
+    <div class="card" style="margin-top:14px">
+      <div class="card-h">
+        <h2>최근 완료 학습 단위</h2>
+        <div class="controls">
+          <div id="recFilterPills" class="controls" style="gap:5px">
+            <button class="btn-pill active" data-rf="ALL">전체</button>
+            <button class="btn-pill" data-rf="WaveV3">Wave V3</button>
+            <button class="btn-pill" data-rf="WaveV2">Wave V2</button>
+            <button class="btn-pill" data-rf="TrackX">Track X</button>
+            <button class="btn-pill" data-rf="Weekend">Weekend</button>
+            <button class="btn-pill" data-rf="PhaseB">Phase B</button>
+          </div>
+          <select id="recSort">
+            <option value="mtime_desc">정렬: 최신 완료 순</option>
+            <option value="nug_asc">정렬: 너겟 MAE 낮은 순</option>
+            <option value="map_asc">정렬: 표면 RMSE 낮은 순</option>
+            <option value="sec_asc">정렬: 소요시간 짧은 순</option>
+          </select>
+        </div>
+      </div>
+      <div class="tbl-wrap" style="max-height:520px">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable" data-rsort="mtime_desc">완료 시각</th>
+              <th>캠페인</th>
+              <th>아키텍처</th>
+              <th>판재 · 시드</th>
+              <th class="num sortable" data-rsort="nug_asc">너겟 MAE (mm)</th>
+              <th class="num">GBDT 대비 Δ</th>
+              <th class="num sortable" data-rsort="map_asc">표면 RMSE (mm)</th>
+              <th class="num sortable" data-rsort="sec_asc">소요시간</th>
+            </tr>
+          </thead>
+          <tbody id="recBody"></tbody>
+        </table>
+      </div>
+      <div class="tbl-foot">
+        <span id="recCountTxt">-</span>
+        <button class="btn-subtle" id="recToggleBtn" onclick="toggleRecExpand()">전체 보기</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: ZERO-SHOT & FEW-SHOT -->
+  <section class="tab-pane" data-pane="zerofew">
+    <div class="card">
+      <div class="card-h">
+        <h2>Zero-Shot (K=0) · Few-Shot (K=1–50) 적층 전이 곡선 및 파괴시험 절감</h2>
+        <div class="controls">
+          <select id="zfCalibFilter">
+            <option value="EB_PositiveJS_Calib">EB-PositiveJS (V3 단조수축)</option>
+            <option value="PriorAnchored_Calib">PriorAnchored (기존)</option>
+          </select>
+          <select id="zfStratFilter">
+            <option value="Operator_UQ_Active_K">Active DOE</option>
+            <option value="Medoid_DOpt_Curriculum_K">Medoid-DOpt (V3 커리큘럼)</option>
+            <option value="Lobe_MaxMin_K">MaxMin DOE</option>
+            <option value="Random_K">Random DOE</option>
+            <option value="ALL">전체 전략</option>
+          </select>
+          <label class="chk"><input type="checkbox" id="zfCoreOnly" checked> V3/V2 + 핵심 대조군</label>
+          <span class="meta" id="zfBadge">-</span>
+        </div>
+      </div>
+      <div class="chart-box">
+        <div class="legend" id="zfLegend"></div>
+        <div class="canvas-wrap">
+          <canvas class="chart" id="zfCanvas"></canvas>
+          <div class="tooltip" id="zfTip"></div>
+        </div>
+      </div>
+      <div class="tbl-wrap" style="max-height:440px">
+        <table>
+          <thead>
+            <tr>
+              <th>전략</th><th>모델 / 물리 연산자</th>
+              <th class="num">K=0 (mm)</th><th class="num">편향보정 (mm)</th>
+              <th class="num">K=3 (mm)</th><th class="num">K=5 (mm)</th><th class="num">K=10 (mm)</th>
+              <th class="num">K=20 (mm)</th><th class="num">K=50 (mm)</th>
+              <th class="num">K★ (0.30 mm)</th><th class="num">K★ (0.25 mm)</th>
+              <th class="num">절감 (Target/2단)</th><th class="num">커버리지 (0→10)</th>
+            </tr>
+          </thead>
+          <tbody id="zfBody"></tbody>
+        </table>
+      </div>
+      <div class="note">† 표시 행은 일부 판재만 완료된 부분 집계이며, 3판재 완주 후 자동 갱신됨. 그래프 위에 마우스를 올리면 각 K별 수치를 비교할 수 있음.</div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LEADERBOARDS -->
+  <section class="tab-pane" data-pane="leader">
+    <div class="card">
+      <div class="card-h">
+        <h2>형상 · 너겟 예측 종합 순위표 (LOSO Hold-Out)</h2>
+        <div class="controls">
+          <select id="campFilter">
+            <option value="ALL">전체 캠페인</option>
+            <option value="WaveV3">Wave V3</option>
+            <option value="WaveV2">Wave V2</option>
+            <option value="Weekend">Weekend</option>
+            <option value="TrackX">Track X</option>
+            <option value="PhaseB">Phase B</option>
+            <option value="PhaseA">Phase A</option>
+          </select>
+          <label class="chk"><input type="checkbox" id="onlyComplete"> 3판재 완주 모델만</label>
+          <select id="sortMetric">
+            <option value="nugget_mae">정렬: 너겟 MAE 순</option>
+            <option value="center_mae">정렬: 압흔 MAE 순</option>
+            <option value="map_rmse">정렬: 표면 RMSE 순</option>
+            <option value="profile_mae">정렬: 프로파일 MAE 순</option>
+            <option value="energy_p95">정렬: 에너지 P95 순</option>
+          </select>
+          <span class="meta" id="lbCount">-</span>
+        </div>
+      </div>
       <div class="tbl-wrap">
         <table>
           <thead>
             <tr>
-              <th style="text-align:center">순위</th>
-              <th>캠페인</th>
-              <th>모델 / Prefix</th>
-              <th>판정</th>
-              <th class="num">폴드</th>
-              <th class="num">Macro-F1</th>
-              <th class="num">박리 재현율</th>
-              <th class="num">정확도</th>
-              <th class="num">보류율</th>
+              <th style="text-align:center">순위</th><th>캠페인</th><th>아키텍처</th><th>판재</th><th>상태</th>
+              <th class="num">단위</th><th class="num">너겟 MAE (mm)</th><th class="num">GBDT 대비 Δ</th>
+              <th class="num">압흔 MAE (mm)</th><th class="num">표면 RMSE (mm)</th><th class="num">프로파일 MAE (mm)</th><th class="num">에너지 P95</th>
+            </tr>
+          </thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-h">
+        <h2>실시간 V-I 인과 품질 · 박리 판별 순위표 (Macro-F1 순)</h2>
+        <span class="meta" id="causalCount">-</span>
+      </div>
+      <div class="tbl-wrap" style="max-height:380px">
+        <table>
+          <thead>
+            <tr>
+              <th style="text-align:center">순위</th><th>캠페인</th><th>모델 / Prefix</th><th>상태</th>
+              <th class="num">폴드</th><th class="num">Macro-F1</th><th class="num">박리 재현율</th>
+              <th class="num">정확도</th><th class="num">보류율</th>
             </tr>
           </thead>
           <tbody id="causalBody"></tbody>
         </table>
       </div>
     </div>
+  </section>
+
+  <!-- TAB 4: LITERATURE -->
+  <section class="tab-pane" data-pane="lit">
     <div class="card">
-      <h2><span>최근 완료 학습 단위 (최신 16건)</span></h2>
-      <div class="tbl-wrap">
+      <div class="card-h">
+        <h2>자율 문헌조사 스카우트 (PIDoN · PIGeoRNN)</h2>
+        <span class="tag run" id="litBadge">-</span>
+      </div>
+      <div class="mrow"><span id="litTopic">-</span><strong id="litProgressTxt">-</strong></div>
+      <div class="bar" style="margin-bottom:14px"><div class="fill" id="litBar" style="width:0%"></div></div>
+      <div class="tbl-wrap" style="max-height:460px">
         <table>
-          <thead><tr><th>완료 시각</th><th>모델</th><th>분할</th><th class="num">너겟</th><th class="num">표면</th></tr></thead>
-          <tbody id="recBody"></tbody>
+          <thead><tr><th class="num">회차</th><th class="num">연도</th><th>논문 제목</th><th>출처</th><th>DOI / arXiv</th></tr></thead>
+          <tbody id="litBody"></tbody>
         </table>
       </div>
     </div>
-  </div>
+  </section>
 </div>
 
+<!-- Detail Drawer for Recent Completed Units -->
+<div class="drawer-bg" id="unitDrawerBg" onclick="if(event.target===this)closeUnitDrawer()">
+  <aside class="drawer" id="unitDrawer" role="dialog" aria-modal="true" aria-label="학습 단위 상세">
+    <div class="drawer-h">
+      <div>
+        <div class="meta" id="drSub">-</div>
+        <h3 id="drTitle">-</h3>
+      </div>
+      <button class="btn-subtle" onclick="closeUnitDrawer()">닫기 ✕</button>
+    </div>
+    <div class="kv-list" id="drBody"></div>
+  </aside>
+</div>
+
+<!-- Encrypted Gist Config Modal -->
 <div class="modal" id="cfgModal">
   <div class="modal-box">
     <h2>암호화 대시보드 연결 설정</h2>
-    <div class="sub">전달받은 전체 링크 또는 해시(#u=...&amp;g=...&amp;k=...)를 붙여넣으세요. 복호화 키는 브라우저 내부에서만 사용되며 외부 서버로 전송되지 않습니다.</div>
-    <label class="sub" style="display:block;margin-top:10px">전체 URL 또는 해시 문자열</label>
+    <div class="sub">전달받은 링크 또는 해시(#u=...&amp;g=...&amp;k=...)를 붙여넣으세요. 복호화 키는 브라우저 내부에서만 사용됩니다. (AES-GCM)</div>
+    <label class="sub" style="display:block;margin-top:10px">전체 URL 또는 해시</label>
     <textarea id="cfgPaste" rows="3" placeholder="https://.../#u=...&g=...&k=..."></textarea>
     <label class="sub" style="display:block">GitHub 사용자 (u)</label>
     <input type="text" id="cfgU" placeholder="owner">
@@ -233,47 +728,59 @@ let latestEpochSeen = 0;
 let lastPayload = null;
 let pollTick = 0;
 let apiBackoffUntil = 0;
+let activeTab = localStorage.getItem('rsw_dash_tab') || 'live';
+let zfChartState = null;
+let gpuChartStates = {};
+let recFilter = 'ALL';
+let recExpanded = false;
+let recVisibleItems = [];
 
 function esc(v){
   return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
-
 function fmt(v, d=4){
-  return (v===null||v===undefined||Number.isNaN(Number(v)))?'-':Number(v).toFixed(d);
+  return (v===null||v===undefined||Number.isNaN(Number(v))) ? '-' : Number(v).toFixed(d);
 }
-
+function fmtMin(sec){
+  if(sec===null||sec===undefined||Number.isNaN(Number(sec))) return '-';
+  return (Number(sec) / 60).toFixed(1) + '분';
+}
+function fmtCamp(c){
+  const m = {WaveV3:'Wave V3', WaveV2:'Wave V2', TrackX:'Track X', Weekend:'Weekend', PhaseB:'Phase B', PhaseA:'Phase A'};
+  return m[c] || String(c || '-');
+}
+function campTag(c){
+  const cls = {WaveV3:'ok', WaveV2:'run', TrackX:'indigo', Weekend:'ok', PhaseB:'arch', PhaseA:'idle'}[c] || 'idle';
+  return `<span class="tag ${cls}">${esc(fmtCamp(c))}</span>`;
+}
 function fmtAge(sec){
   const s = Math.max(0, Math.floor(sec));
   if(s < 120) return `${s}초 전`;
   const m = Math.floor(s / 60);
-  const r = s % 60;
-  if(m < 60) return `${m}분 ${r}초 전`;
-  const h = Math.floor(m / 60);
-  return `${h}시간 ${m % 60}분 전`;
+  if(m < 60) return `${m}분 ${s % 60}초 전`;
+  return `${Math.floor(m / 60)}시간 ${m % 60}분 전`;
 }
-
-function verdictBadge(v){
+function verdictText(v){
   const map = {
-    improved: ['개선 채택', 'b-improved'],
-    ensemble: ['앙상블 1위', 'b-ensemble'],
-    active: ['가동/신규', 'b-active'],
-    inconclusive: ['보류', 'b-inconclusive'],
-    curve: ['Prefix 곡선', 'b-inconclusive'],
-    worse: ['기각', 'b-worse'],
-    baseline: ['기준선', 'b-baseline'],
-    measured: ['측정됨', 'b-baseline'],
-    running: ['진행중', 'b-active'],
+    improved:['채택','ok'], ensemble:['앙상블 1위','run'], active:['진행 중','run'],
+    inconclusive:['보류','warn'], curve:['Prefix 곡선','warn'], worse:['기각','bad'],
+    baseline:['기준선','idle'], measured:['측정 완료','arch'], running:['실행 중','run'],
   };
-  const [label, cls] = map[v] || [v || '-', 'b-baseline'];
-  return `<span class="badge ${cls}">${esc(label)}</span>`;
+  const [label, cls] = map[v] || [v || '-', 'idle'];
+  return `<span class="tag ${cls}">${esc(label)}</span>`;
 }
 
-function rankCell(i){
-  if(i === 1) return `<td class="rk rk1">1위</td>`;
-  if(i === 2) return `<td class="rk rk2">2위</td>`;
-  if(i === 3) return `<td class="rk rk3">3위</td>`;
-  return `<td class="rk">${i}</td>`;
+function applyTab(tab){
+  activeTab = tab;
+  try{ localStorage.setItem('rsw_dash_tab', tab); }catch(_){}
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  document.querySelectorAll('.tab-pane').forEach(p => {
+    p.classList.toggle('active', tab === 'all' || p.dataset.pane === tab);
+  });
+  requestAnimationFrame(() => redrawAllCanvases());
 }
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => applyTab(b.dataset.tab)));
+applyTab(activeTab);
 
 function b64ToBytes(b64){
   const clean = b64.replace(/-/g, '+').replace(/_/g, '/');
@@ -283,7 +790,6 @@ function b64ToBytes(b64){
   for(let i=0;i<bin.length;i++) arr[i] = bin.charCodeAt(i);
   return arr;
 }
-
 function parseHashString(raw){
   if(!raw) return null;
   let h = String(raw).trim();
@@ -291,13 +797,9 @@ function parseHashString(raw){
   if(idx >= 0) h = h.slice(idx + 1);
   if(!h) return null;
   const p = new URLSearchParams(h);
-  const u = (p.get('u') || '').trim();
-  const g = (p.get('g') || '').trim();
-  const k = (p.get('k') || '').trim();
-  if(u && g && k) return {u, g, k};
-  return null;
+  const u = (p.get('u') || '').trim(), g = (p.get('g') || '').trim(), k = (p.get('k') || '').trim();
+  return (u && g && k) ? {u, g, k} : null;
 }
-
 function loadConfig(){
   const fromHash = parseHashString(window.location.hash);
   if(fromHash){
@@ -310,7 +812,6 @@ function loadConfig(){
   }catch(_){}
   return null;
 }
-
 async function getCryptoKey(kStr){
   if(!cryptoKeyPromise){
     const raw = b64ToBytes(kStr);
@@ -319,269 +820,899 @@ async function getCryptoKey(kStr){
   }
   return cryptoKeyPromise;
 }
-
 async function decryptEnvelope(env, kStr){
-  if(!env || env.alg !== 'A256GCM' || !env.iv || !env.ct){
-    throw new Error('지원되지 않는 암호화 페이로드 형식');
-  }
+  if(!env || env.alg !== 'A256GCM' || !env.iv || !env.ct) throw new Error('지원되지 않는 암호화 페이로드 형식');
   const key = await getCryptoKey(kStr);
-  const iv = b64ToBytes(env.iv);
-  const ct = b64ToBytes(env.ct);
-  const plainBuf = await crypto.subtle.decrypt({name:'AES-GCM', iv}, key, ct);
-  const txt = new TextDecoder().decode(plainBuf);
-  return JSON.parse(txt);
+  const plainBuf = await crypto.subtle.decrypt({name:'AES-GCM', iv:b64ToBytes(env.iv)}, key, b64ToBytes(env.ct));
+  return JSON.parse(new TextDecoder().decode(plainBuf));
 }
-
 function showError(msg){
   const b = el('errBanner');
-  if(!msg){ b.style.display = 'none'; b.textContent = ''; return; }
-  b.style.display = 'block';
-  b.textContent = msg;
+  b.style.display = msg ? 'block' : 'none';
+  b.textContent = msg || '';
 }
-
-function updateHeartbeatUI(){
-  const cp = el('connPill');
+function updateHeartbeatUI(srcLabel){
+  const dot = el('connDot'), grp = el('connGroup');
   if(!activeCfg){
-    cp.className = 'pill WAIT';
+    dot.className = 'dot bad';
     el('connTxt').textContent = 'KEY_NEEDED';
-    el('hbTxt').textContent = '하트비트: 미연결';
+    el('hbTxt').textContent = '미연결';
     return;
   }
   if(!latestEpochSeen){
-    cp.className = 'pill WAIT';
+    dot.className = 'dot warn';
     el('connTxt').textContent = 'LOADING';
-    el('hbTxt').textContent = '하트비트: 대기 중';
+    el('hbTxt').textContent = '대기 중';
     return;
   }
   const age = Math.max(0, (Date.now() / 1000) - latestEpochSeen);
-  const state = age < 120 ? 'ONLINE' : (age < 360 ? 'DELAYED' : 'OFFLINE');
-  cp.className = 'pill ' + state;
-  el('connTxt').textContent = state;
-  el('hbTxt').textContent = '하트비트: ' + fmtAge(age);
+  const st = age < 120 ? ['ONLINE','online'] : (age < 360 ? ['DELAYED','warn'] : ['OFFLINE','bad']);
+  dot.className = 'dot ' + st[1];
+  el('connTxt').textContent = st[0];
+  el('hbTxt').textContent = fmtAge(age);
+  if(srcLabel) grp.title = `암호화 채널: AES-256-GCM · 소스: ${srcLabel}`;
 }
 
-function renderSpark(hist){
-  const svg = el('sparkSvg');
-  if(!hist || hist.length < 2){ svg.innerHTML=''; return; }
-  const n = hist.length;
-  const pts = k => hist.map((p,i)=>`${(i/(n-1))*396+2},${96-(Math.min(100,Math.max(0,Number(p[k]||0)))*0.88)}`).join(' ');
-  svg.innerHTML = `<polyline fill="none" stroke="#38bdf8" stroke-width="2" points="${pts('g0_util')}"/>`+
-                  `<polyline fill="none" stroke="#a78bfa" stroke-width="2" points="${pts('g1_util')}"/>`;
+function sizeCanvas(canvas, cssH){
+  const w = Math.max(220, Math.floor(canvas.clientWidth || (canvas.parentElement ? canvas.parentElement.clientWidth : 480)));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.floor(w * dpr);
+  canvas.height = Math.floor(cssH * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return {ctx, w, h:cssH};
+}
+
+function renderGpuSpark(idx, hist, vramLevel, hoverI=null){
+  const canvas = el(`gpuSpark_${idx}`);
+  if(!canvas || !canvas.offsetParent) return;
+  const {ctx, w, h} = sizeCanvas(canvas, 78);
+  ctx.clearRect(0, 0, w, h);
+  if(!hist || hist.length < 2){
+    ctx.fillStyle = '#8B94A8';
+    ctx.font = '11px sans-serif';
+    ctx.fillText('추이 데이터 수집 중...', 10, h/2 + 3);
+    return;
+  }
+  const uKey = idx === 0 ? 'g0_util' : 'g1_util';
+  const mKey = idx === 0 ? 'g0_mem' : 'g1_mem';
+  const L = 30, R = w - 8, T = 8, B = h - 18;
+  const cw = R - L, ch = B - T;
+  const xAt = i => L + (i / (hist.length - 1)) * cw;
+  const yAt = p => T + (1 - Math.min(100, Math.max(0, Number(p || 0))) / 100) * ch;
+
+  gpuChartStates[idx] = {hist, vramLevel, L, R, T, B, xAt, uKey, mKey};
+
+  // Grid & Y labels
+  ctx.font = '10px monospace';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  for(const pct of [0, 50, 100]){
+    const y = Math.round(yAt(pct)) + 0.5;
+    ctx.strokeStyle = '#272A36';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
+    ctx.fillStyle = '#8B94A8';
+    ctx.fillText(String(pct), L - 5, y);
+  }
+
+  // X timestamps (start / mid / end)
+  ctx.textBaseline = 'top';
+  ctx.fillStyle = '#8B94A8';
+  const lbls = [
+    [0, 'left', (hist[0].label || '').slice(0,5)],
+    [Math.floor((hist.length - 1) / 2), 'center', (hist[Math.floor((hist.length - 1) / 2)].label || '').slice(0,5)],
+    [hist.length - 1, 'right', (hist[hist.length - 1].label || '').slice(0,5)],
+  ];
+  for(const [i, align, txt] of lbls){
+    if(!txt) continue;
+    ctx.textAlign = align;
+    ctx.fillText(txt, xAt(i), B + 4);
+  }
+
+  // Subtle VRAM reference line
+  const vramCol = vramLevel === 'danger' ? '#F87171' : (vramLevel === 'warn' ? '#FBBF24' : '#8B94A8');
+  ctx.save();
+  ctx.strokeStyle = vramCol;
+  ctx.globalAlpha = 0.7;
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  hist.forEach((p, i) => {
+    const x = xAt(i), y = yAt(p[mKey]);
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.restore();
+
+  // Compute utilization area + line
+  ctx.save();
+  ctx.fillStyle = 'rgba(59,130,246,0.12)';
+  ctx.beginPath();
+  hist.forEach((p, i) => {
+    const x = xAt(i), y = yAt(p[uKey]);
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.lineTo(xAt(hist.length - 1), B);
+  ctx.lineTo(xAt(0), B);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#3B82F6';
+  ctx.lineWidth = 1.9;
+  ctx.beginPath();
+  hist.forEach((p, i) => {
+    const x = xAt(i), y = yAt(p[uKey]);
+    if(i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.restore();
+
+  if(hoverI != null && hoverI >= 0 && hoverI < hist.length){
+    const hx = Math.round(xAt(hoverI)) + 0.5;
+    ctx.strokeStyle = '#B0B8C9';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, B); ctx.stroke();
+    const hy = yAt(hist[hoverI][uKey]);
+    ctx.beginPath(); ctx.arc(hx, hy, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#60A5FA'; ctx.fill();
+  }
+}
+
+function bindGpuSparkHover(idx){
+  const canvas = el(`gpuSpark_${idx}`), tip = el(`gpuTip_${idx}`);
+  if(!canvas || !tip) return;
+  canvas.addEventListener('mousemove', e => {
+    const st = gpuChartStates[idx];
+    if(!st || !st.hist || st.hist.length < 2){ tip.style.display='none'; return; }
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let bestI = 0, bestD = 1e9;
+    for(let i = 0; i < st.hist.length; i++){
+      const d = Math.abs(mx - st.xAt(i));
+      if(d < bestD){ bestD = d; bestI = i; }
+    }
+    renderGpuSpark(idx, st.hist, st.vramLevel, bestI);
+    const pt = st.hist[bestI];
+    tip.innerHTML = `<div class="tt-h">${esc(pt.label || '-')} KST</div>` +
+      `<div class="tt-r"><span style="color:#60A5FA">연산 가동률</span><b>${Number(pt[st.uKey]||0).toFixed(1)}%</b></div>` +
+      `<div class="tt-r"><span style="color:#B0B8C9">VRAM 점유</span><b>${Number(pt[st.mKey]||0).toFixed(1)}%</b></div>`;
+    tip.style.display = 'block';
+    tip.style.left = Math.min(Math.max(4, st.xAt(bestI) + 10), rect.width - 185) + 'px';
+    tip.style.top = '2px';
+  });
+  canvas.addEventListener('mouseleave', () => {
+    tip.style.display = 'none';
+    const st = gpuChartStates[idx];
+    if(st) renderGpuSpark(idx, st.hist, st.vramLevel, null);
+  });
+}
+
+function buildUnifiedZfRows(snap, calibSel){
+  const v3eb = ((snap.campaigns||{}).wave_v3||{}).eb_summary||{};
+  if(v3eb.available && (v3eb.rows||[]).length){
+    return (v3eb.rows||[]).filter(r => r.method===calibSel || r.method==='GBDT').map(r => {
+      const k = r.ks||{};
+      return {
+        method: (r.method==='GBDT'?'':(calibSel==='EB_PositiveJS_Calib'?'EB_JS/':'Legacy/')) + r.arm,
+        arm: r.arm,
+        strategy: r.strategy,
+        all_panels: Boolean(r.all_panels),
+        k0_mae: k['0']??null, oracle_mae: r.bias0??null,
+        k1_mae: k['1']??null, k2_mae: k['2']??null, k3_mae: k['3']??null,
+        k5_mae: k['5']??null, k8_mae: null, k10_mae: k['10']??null,
+        k20_mae: k['20']??null, k50_mae: k['50']??null,
+        k_star_030: r.k_star_030, k_star_025: r.k_star_025,
+        red_vs_target_030: null, red_vs_twostage_030: null,
+        cov_k0: r.shift_cov0??r.cov0??null, cov_k10: r.cov10??null,
+        _is_v3_eb: true,
+      };
+    });
+  }
+  return (snap.zero_fewshot||{}).rows||[];
+}
+
+function renderFewShotCanvas(allRows, stratSel, hoverIdx=null){
+  const canvas = el('zfCanvas'), leg = el('zfLegend');
+  if(!canvas) return;
+  const strat = stratSel === 'ALL' ? 'Operator_UQ_Active_K' : stratSel;
+  const rows = allRows.filter(r => r.strategy === strat);
+  const hasK8 = rows.some(r => r.k8_mae != null);
+  const ks = hasK8 ? [0,1,2,3,5,8,10,20,50] : [0,1,2,3,5,10,20,50];
+  const flds = ks.map(k => `k${k}_mae`);
+  const targets = [
+    {key:'ML_TargetOnly_GBDT', label:'Target GBDT', color:'#8B94A8', dash:[5,4]},
+    {key:'ML_TwoStage_Residual_GBDT', label:'2-Stage GBDT', color:'#FBBF24', dash:[6,4]},
+    {key:'H3_GeoFV_MultiRes_Ensemble15', label:'H3 Ensemble15', color:'#B0B8C9', dash:[]},
+    {key:'X1_UncompressedFullField_GeoFNO', label:'X1 GeoFNO', color:'#A78BFA', dash:[4,3]},
+    {key:'V2_IC_PIGeoRNN_ResPOD16', label:'V2 IC_ResPOD16', color:'#60A5FA', dash:[]},
+    {key:'V3_A_ThermoBalanced_PureGeoFV', label:'V3_A ThermoFV', color:'#38BDF8', dash:[2,2]},
+    {key:'V3_C_DualCoupled_PIDoN_PIGeoRNN', label:'V3_C DualPIDoN', color:'#34D399', dash:[]},
+    {key:'V3_F_MultiRes_DualPIDoN_PIGeoRNN_Ens', label:'V3_F MultiResEns', color:'#4ADE80', dash:[]},
+  ];
+  const series = [];
+  for(const t of targets){
+    const match = rows.find(r => r.arm === t.key && (r._is_v3_eb || r.method === 'V2_Op_PriorAnchored_Subspace/' + t.key || r.method === t.key));
+    if(!match) continue;
+    const pts = ks.map((k,i) => ({k, xIdx:i, v:match[flds[i]]})).filter(p => p.v != null);
+    if(pts.length >= 2) series.push({...t, pts, partial:!match.all_panels});
+  }
+  leg.innerHTML = series.map(s => {
+    const k0 = s.pts.find(p => p.k === 0), k10 = s.pts.find(p => p.k === 10);
+    return `<span class="leg-item"><span class="leg-dot ${s.dash.length?'dash':''}" style="color:${s.color};${s.dash.length?'':'background:'+s.color}"></span>${esc(s.label)}${s.partial?'†':''} <span class="muted">(${k0?fmt(k0.v,3):'-'}→${k10?fmt(k10.v,3):'-'})</span></span>`;
+  }).join('');
+
+  if(!canvas.offsetParent) return;
+  const {ctx, w, h} = sizeCanvas(canvas, 260);
+  ctx.clearRect(0, 0, w, h);
+  if(!series.length){
+    ctx.fillStyle = '#8B94A8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('Few-Shot 데이터 집계 중...', w/2, h/2);
+    zfChartState = null; return;
+  }
+  const allV = series.flatMap(s => s.pts.map(p => p.v));
+  const yMin = Math.max(0.10, Math.floor(Math.min(...allV, 0.15) * 20) / 20);
+  const yMax = Math.min(1.08, Math.ceil(Math.max(...allV, 0.65) * 10) / 10 + 0.03);
+  const L = 52, R = w - 18, T = 16, B = h - 28;
+  const xAt = idx => L + (idx / (ks.length - 1)) * (R - L);
+  const yAt = v => B - ((Math.min(yMax, Math.max(yMin, v)) - yMin) / Math.max(0.05, yMax - yMin)) * (B - T);
+  zfChartState = {allRows, stratSel, ks, series, L, R, T, B, xAt, yAt};
+
+  ctx.font = '11px monospace'; ctx.textBaseline = 'middle';
+  for(let y = Math.ceil(yMin * 10) / 10; y <= yMax + 1e-6; y += 0.1){
+    const yy = Math.round(yAt(y)) + 0.5;
+    ctx.strokeStyle = '#272A36'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(R, yy); ctx.stroke();
+    ctx.fillStyle = '#B0B8C9'; ctx.textAlign = 'right';
+    ctx.fillText(y.toFixed(2), L - 8, yy);
+  }
+  ks.forEach((k, i) => {
+    const xx = Math.round(xAt(i)) + 0.5;
+    ctx.strokeStyle = '#1F2330'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, B); ctx.stroke();
+    ctx.fillStyle = (hoverIdx === i) ? '#F4F5F7' : '#8B94A8';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    ctx.fillText(`K=${k}`, xx, B + 8);
+  });
+  for(const [th, col, txt] of [[0.30, '#F87171', '0.30 mm (K★)'], [0.25, '#FBBF24', '0.25 mm']]){
+    if(th >= yMin && th <= yMax){
+      const yy = Math.round(yAt(th)) + 0.5;
+      ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = 0.65; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(R, yy); ctx.stroke(); ctx.restore();
+      ctx.font = '10.5px sans-serif';
+      const tw = ctx.measureText(txt).width + 10;
+      ctx.fillStyle = 'rgba(19,20,26,0.92)'; ctx.fillRect(L + 6, yy - 16, tw, 14);
+      ctx.fillStyle = col; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, L + 11, yy - 9);
+    }
+  }
+  if(hoverIdx != null && hoverIdx >= 0 && hoverIdx < ks.length){
+    const hx = Math.round(xAt(hoverIdx)) + 0.5;
+    ctx.strokeStyle = '#64748B'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(hx, T); ctx.lineTo(hx, B); ctx.stroke();
+  }
+  for(const s of series){
+    ctx.save(); ctx.strokeStyle = s.color; ctx.lineWidth = 2; if(s.dash.length) ctx.setLineDash(s.dash);
+    ctx.beginPath();
+    s.pts.forEach((p, idx) => {
+      const px = xAt(p.xIdx), py = yAt(p.v);
+      if(idx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.stroke(); ctx.restore();
+    for(const p of s.pts){
+      const px = xAt(p.xIdx), py = yAt(p.v);
+      ctx.beginPath(); ctx.arc(px, py, (hoverIdx === p.xIdx) ? 4.2 : 3.0, 0, Math.PI * 2);
+      ctx.fillStyle = s.color; ctx.fill();
+      if(hoverIdx === p.xIdx){ ctx.strokeStyle = '#09090B'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+  }
+}
+
+(function bindZfHover(){
+  const canvas = el('zfCanvas'), tip = el('zfTip');
+  canvas.addEventListener('mousemove', e => {
+    if(!zfChartState){ tip.style.display='none'; return; }
+    const rect = canvas.getBoundingClientRect(), mx = e.clientX - rect.left;
+    const {allRows, stratSel, ks, series, xAt} = zfChartState;
+    let bestI = 0, bestD = 1e9;
+    ks.forEach((_, i) => { const d = Math.abs(mx - xAt(i)); if(d < bestD){ bestD = d; bestI = i; } });
+    renderFewShotCanvas(allRows, stratSel, bestI);
+    const kVal = ks[bestI];
+    const items = series.map(s => {
+      const p = s.pts.find(pt => pt.k === kVal);
+      return p ? {label:s.label, color:s.color, v:p.v} : null;
+    }).filter(Boolean).sort((a,b) => a.v - b.v);
+    if(!items.length){ tip.style.display='none'; return; }
+    tip.innerHTML = `<div class="tt-h">K = ${kVal} ${kVal===0?'(Zero-Shot)':''}</div>` +
+      items.map(it => `<div class="tt-r"><span style="color:${it.color}">${esc(it.label)}</span><b>${fmt(it.v,3)} mm</b></div>`).join('');
+    tip.style.display = 'block';
+    tip.style.left = Math.min(Math.max(8, xAt(bestI) + 12), rect.width - 210) + 'px';
+    tip.style.top = '10px';
+  });
+  canvas.addEventListener('mouseleave', () => {
+    tip.style.display = 'none';
+    if(zfChartState) renderFewShotCanvas(zfChartState.allRows, zfChartState.stratSel, null);
+  });
+})();
+
+function redrawAllCanvases(){
+  if(!lastPayload || !lastPayload.snapshot) return;
+  const gpus = ((lastPayload.snapshot.workstation || {}).gpus) || [];
+  gpus.forEach(g => renderGpuSpark(g.idx, lastPayload.history || [], g.vram_level || 'ok'));
+  renderFewShotCanvas(buildUnifiedZfRows(lastPayload.snapshot, el('zfCalibFilter').value), el('zfStratFilter').value);
+}
+window.addEventListener('resize', redrawAllCanvases);
+
+function vramStyle(g){
+  const pct = Number(g.mem_pct || 0);
+  if(g.vram_level === 'danger' || pct >= 90) return {cls:'bad', card:'vram-danger', tag:'<span class="tag bad">VRAM 임계</span>'};
+  if(g.vram_level === 'warn' || pct >= 75) return {cls:'warn', card:'vram-warn', tag:'<span class="tag warn">VRAM 주의</span>'};
+  return {cls:'mut', card:'', tag:''};
+}
+
+function renderGpus(ws, hist){
+  const gpus = ws.gpus || [];
+  el('gpuGrid').innerHTML = gpus.map(g => {
+    const vs = vramStyle(g);
+    const memGib = g.mem_gib != null ? Number(g.mem_gib).toFixed(1) : (Number(g.mem_mb || 0) / 1024).toFixed(1);
+    const totGib = g.tot_gib != null ? Number(g.tot_gib).toFixed(1) : (Number(g.tot_mb || 0) / 1024).toFixed(1);
+    const task = g.task || {label:'유휴 대기', active:false, pid:null};
+    const taskHtml = task.active
+      ? `<span class="gpu-task"><span class="dot run"></span>${esc(task.label)}${task.pid?` <span class="muted">(PID ${esc(task.pid)})</span>`:''}</span>`
+      : `<span class="gpu-task" style="color:var(--muted)"><span class="dot"></span>유휴 대기</span>`;
+    return `<div class="gpu-card ${vs.card}">
+      <div class="gpu-hdr">
+        <h2>GPU ${esc(g.idx)} · ${esc(String(g.name||'').replace('NVIDIA GeForce ',''))}</h2>
+        <span class="gpu-meta">${esc(g.temp_c)}°C · ${Number(g.power_w||0).toFixed(1)} W</span>
+      </div>
+      <div>
+        <div class="mrow" style="margin-top:2px"><span>연산 가동률</span><strong>${Number(g.util_pct||0).toFixed(1)}%</strong></div>
+        <div class="bar"><div class="fill" style="width:${Math.min(100,Math.max(0,Number(g.util_pct||0)))}%"></div></div>
+      </div>
+      <div>
+        <div class="mrow" style="margin-top:2px"><span>전용 VRAM ${vs.tag}</span><strong>${memGib} / ${totGib} GiB (${Number(g.mem_pct||0).toFixed(1)}%)</strong></div>
+        <div class="bar"><div class="fill ${vs.cls}" style="width:${Math.min(100,Math.max(0,Number(g.mem_pct||0)))}%"></div></div>
+      </div>
+      <div>
+        <div class="mrow" style="margin-top:2px"><span class="meta">최근 추이 (실선: 연산 · 점선: VRAM)</span><span class="meta">%</span></div>
+        <div class="canvas-wrap">
+          <canvas class="gpu-spark" id="gpuSpark_${esc(g.idx)}"></canvas>
+          <div class="tooltip" id="gpuTip_${esc(g.idx)}"></div>
+        </div>
+      </div>
+      <div class="gpu-foot">
+        <span class="meta">할당 작업</span>
+        ${taskHtml}
+      </div>
+    </div>`;
+  }).join('');
+  requestAnimationFrame(() => {
+    gpus.forEach(g => {
+      renderGpuSpark(g.idx, hist || [], g.vram_level || 'ok');
+      bindGpuSparkHover(g.idx);
+    });
+  });
 }
 
 function renderKpis(s){
-  const an = s.analysis || {};
-  const bn = an.best_nugget || {};
-  const bs = an.best_surface || {};
-  const bc = an.best_causal || {};
-  const vc = an.verdict_counts || {};
-  const gbdtRef = Number(an.gbdt_ref_nugget || 0.5528);
-  const g05Ref = Number(an.g05_ref_nugget || 0.3818);
-  const pctGain = (bn.nugget_mae != null) ? (((gbdtRef - bn.nugget_mae) / gbdtRef) * 100).toFixed(1) : '-';
-  const dG05 = (bn.nugget_mae != null) ? (bn.nugget_mae - g05Ref).toFixed(4) : '-';
+  const an = s.analysis || {}, bn = an.best_nugget || {}, bp = an.best_nugget_partial || {};
+  const v2c = an.wave_v2_best_complete || null;
+  const bs = an.best_surface || {}, bc = an.best_causal || {}, vc = an.verdict_counts || {};
+  const gbdtRef = Number(an.gbdt_ref_nugget || 0.5528), g05Ref = Number(an.g05_ref_nugget || 0.3818);
+  const pctGain = (bn.nugget_mae != null) ? (((gbdtRef - bn.nugget_mae) / gbdtRef) * 100).toFixed(1) : null;
+  let k1Tail = '';
+  if(bp && bp.arm && bp.nugget_mae != null){
+    k1Tail = ` · 부분(${bp.panel_count||'?'}판재): ${esc(String(bp.arm).replace('V2_',''))} ${fmt(bp.nugget_mae,4)} mm`;
+  }else if(v2c && v2c.arm && v2c.nugget_mae != null){
+    k1Tail = ` · Wave V2 1위: ${esc(String(v2c.arm).replace('V2_',''))} ${fmt(v2c.nugget_mae,4)} mm`;
+  }else if(bn.nugget_mae != null){
+    k1Tail = ` · G05(${g05Ref.toFixed(4)} mm) 대비 ${(bn.nugget_mae - g05Ref).toFixed(4)} mm`;
+  }
+
+  const nImp = Number(vc.improved || 0), nInc = Number(vc.inconclusive || 0), nWrs = Number(vc.worse || 0);
+  const nHyp = Math.max(1, nImp + nInc + nWrs);
+  const nReg = Number(an.total_regression_models || 0), nCsl = Number(an.total_causal_models || 0);
 
   el('kpiGrid').innerHTML = `
     <div class="kpi">
-      <div class="lbl">너겟 직경 예측 1위 (${esc(bn.campaign||'-')})</div>
-      <div class="val">${bn.nugget_mae!=null?fmt(bn.nugget_mae)+' mm':'-'}</div>
-      <div class="arm">${esc(bn.arm||'-')}</div>
-      <div class="desc">Phase A GBDT(${gbdtRef.toFixed(3)}) 대비 -${pctGain}% · G05(${g05Ref.toFixed(3)}) 대비 ${dG05} mm</div>
+      <div class="kpi-r1"><span>3판재 완주 너겟 1위</span><span class="tag arch">${esc(bn.campaign_label||fmtCamp(bn.campaign))}</span></div>
+      <div class="kpi-r2"><span class="kpi-val">${bn.nugget_mae!=null?fmt(bn.nugget_mae,4)+' mm':'-'}</span><span class="unit-pill">MAE</span></div>
+      <div class="kpi-r3">${esc(bn.arm||'-')}</div>
+      <div class="kpi-r4"><span class="good">GBDT(${gbdtRef.toFixed(4)} mm) 대비 -${pctGain??'-'}%</span>${k1Tail}</div>
     </div>
     <div class="kpi">
-      <div class="lbl">2D 표면 형상 복원 1위 (${esc(bs.campaign||'-')})</div>
-      <div class="val">${bs.map_rmse!=null?'RMSE '+fmt(bs.map_rmse):'-'}</div>
-      <div class="arm">${esc(bs.arm||'-')}</div>
-      <div class="desc">프로파일 MAE ${fmt(bs.profile_mae)} · R² ${fmt(bs.map_r2)} · 너겟 ${fmt(bs.nugget_mae)} mm</div>
+      <div class="kpi-r1"><span>2D 표면 형상 복원 1위</span><span class="tag">${esc(bs.campaign_label||fmtCamp(bs.campaign))}</span></div>
+      <div class="kpi-r2"><span class="kpi-val">${bs.map_rmse!=null?fmt(bs.map_rmse,4)+' mm':'-'}</span><span class="unit-pill">RMSE</span></div>
+      <div class="kpi-r3">${esc(bs.arm||'-')}</div>
+      <div class="kpi-r4">프로파일 MAE ${fmt(bs.profile_mae,4)} mm · R² ${fmt(bs.map_r2,4)} · 너겟 ${fmt(bs.nugget_mae,4)} mm</div>
     </div>
     <div class="kpi">
-      <div class="lbl">실시간 V-I 품질 판별 1위 (${esc(bc.campaign||'-')})</div>
-      <div class="val">${bc.macro_f1!=null?'F1 '+fmt(bc.macro_f1):'-'}</div>
-      <div class="arm">${esc(bc.arm||'-')}</div>
-      <div class="desc">박리 재현율 ${fmt(bc.sep_recall,3)} · 정확도 ${fmt(bc.accuracy,3)} · 폴드 ${esc(bc.folds||'-')}</div>
+      <div class="kpi-r1"><span>실시간 V-I 품질 판별 1위</span><span class="tag">${esc(bc.campaign_label||fmtCamp(bc.campaign))}</span></div>
+      <div class="kpi-r2"><span class="kpi-val">${bc.macro_f1!=null?fmt(bc.macro_f1,4):'-'}</span><span class="unit-pill">Macro-F1</span></div>
+      <div class="kpi-r3">${esc(bc.arm||'-')}</div>
+      <div class="kpi-r4">박리 재현율 ${bc.sep_recall!=null?(bc.sep_recall*100).toFixed(1)+'%':'-'} · 정확도 ${bc.accuracy!=null?(bc.accuracy*100).toFixed(1)+'%':'-'} (${esc(bc.folds||'-')}폴드)</div>
     </div>
     <div class="kpi">
-      <div class="lbl">Phase B 가설 검증 분석 (H1~H5)</div>
-      <div class="val">채택 ${vc.improved||0} · 보류 ${vc.inconclusive||0} · 기각 ${vc.worse||0}</div>
-      <div class="arm">회귀 ${an.total_regression_models||0}개 · 인과 ${an.total_causal_models||0}개 모델 집계</div>
-      <div class="desc">95% 블록 부트스트랩(5,000회) 대조 검증 및 Phase A 기준선 통합</div>
+      <div class="kpi-r1"><span>선행 가설 검증 요약</span><span class="tag arch">H1–H5 · ${nImp+nInc+nWrs}개 가설</span></div>
+      <div class="kpi-r2" style="font-size:16.5px;font-weight:700;gap:6px">
+        <span class="good">채택 ${nImp}</span><span class="muted">·</span>
+        <span class="warn-t">보류 ${nInc}</span><span class="muted">·</span>
+        <span class="bad">기각 ${nWrs}</span>
+      </div>
+      <div class="kpi-r3 neutral">
+        <div class="stack-bar" title="채택 ${nImp} / 보류 ${nInc} / 기각 ${nWrs}">
+          <div class="stack-seg" style="width:${(100*nImp/nHyp).toFixed(1)}%;background:var(--ok)"></div>
+          <div class="stack-seg" style="width:${(100*nInc/nHyp).toFixed(1)}%;background:var(--warn)"></div>
+          <div class="stack-seg" style="width:${(100*nWrs/nHyp).toFixed(1)}%;background:var(--bad)"></div>
+        </div>
+        총 ${nReg + nCsl}개 비교 모델 (회귀 ${nReg} + 인과 ${nCsl})
+      </div>
+      <div class="kpi-r4">95% 블록 부트스트랩 (5,000회) · Phase A 기준선 대조</div>
     </div>
   `;
 }
 
+function heatBg(val){
+  if(val == null) return '';
+  if(val <= 0.35) return 'background:rgba(16,185,129,0.13);';
+  if(val <= 0.55) return '';
+  if(val <= 0.75) return 'background:rgba(245,158,11,0.11);';
+  return 'background:rgba(239,68,68,0.13);';
+}
+
+function renderWaveV3Matrix(wv3){
+  el('v3Badge').textContent = `${wv3.done||0} / ${wv3.total||75} (${Number(wv3.pct||0).toFixed(1)}%) · s42 ${wv3.s42_done||0}/15 · 활성 워커 ${Number(wv3.active_worker_count??0)}`;
+  el('v3TotalTxt').textContent = `${wv3.done||0} / ${wv3.total||75} (${Number(wv3.pct||0).toFixed(1)}%)`;
+  el('v3TotalBar').style.width = `${Math.min(100, Number(wv3.pct||0))}%`;
+  el('v3TierBars').innerHTML = [
+    ['s42 첫 3판재 완주', wv3.s42_done||0, wv3.s42_total||15, 'ok'],
+    ['P0 3시드 핵심', wv3.p0_done||0, wv3.p0_total||45, ''],
+    ['전체 5시드', wv3.done||0, wv3.total||75, 'mut'],
+  ].map(([l,d,t,c]) => {
+    const pct = t ? (100 * d / t).toFixed(1) : '0.0';
+    return `<div class="mrow"><span>${esc(l)}</span><span>${d} / ${t} (${pct}%)</span></div><div class="bar"><div class="fill ${c}" style="width:${pct}%"></div></div>`;
+  }).join('');
+  const rate = wv3.rate_per_hr != null ? `${Number(wv3.rate_per_hr).toFixed(1)}건/시간` : '초기 단위 학습 중';
+  const etaP0 = wv3.p0_eta_hr != null ? `약 ${Number(wv3.p0_eta_hr).toFixed(1)}시간` : '측정 중';
+  el('v3EtaBox').innerHTML = `처리 속도: <strong>${esc(rate)}</strong> · P0 잔여 ETA: <strong>${esc(etaP0)}</strong><div class="meta" style="margin-top:2px">EB-PositiveJS 기준선: H3 K★(0.30 mm) 8 → 5 단축 완료</div>`;
+  const vw = wv3.workers || {}, g0 = vw.v3_gpu0 || {alive:false, pid:null}, g1 = vw.v3_gpu1 || {alive:false, pid:null};
+  el('v3WorkerChips').innerHTML = [
+    g0.alive ? `<span class="chip run"><span class="dot run"></span>GPU 0 V3: PID ${esc(g0.pid)}</span>` : `<span class="chip idle"><span class="dot"></span>GPU 0 V3: 대기</span>`,
+    g1.alive ? `<span class="chip run"><span class="dot run"></span>GPU 1 V3: PID ${esc(g1.pid)}</span>` : `<span class="chip idle"><span class="dot"></span>GPU 1 V3: 대기</span>`,
+  ].join('');
+  const mat = wv3.panel_matrix || [], pnls = ['W0002', 'W0011', 'W0015'], bestP = {};
+  for(const pnl of pnls){
+    const vals = mat.map(r => r.panels && r.panels[pnl] ? r.panels[pnl].nugget_mae : null).filter(v => v != null);
+    bestP[pnl] = vals.length ? Math.min(...vals) : null;
+  }
+  const compM = mat.filter(r => r.complete_panels === 3 && r.mean_nugget_mae != null).map(r => r.mean_nugget_mae);
+  const bestM = compM.length ? Math.min(...compM) : null;
+  el('v3MatrixBody').innerHTML = mat.map(r => {
+    const cells = pnls.map(pnl => {
+      const c = r.panels ? r.panels[pnl] : null;
+      if(!c || c.nugget_mae == null) return `<td class="num muted">-</td>`;
+      const isB = bestP[pnl] != null && Math.abs(c.nugget_mae - bestP[pnl]) < 1e-6;
+      const tip = `편향 ${c.bias_mm!=null?(c.bias_mm>0?'+':'')+fmt(c.bias_mm,4):'-'} mm · 압흔 ${fmt(c.center_mae,4)} mm · 표면 ${fmt(c.map_rmse,4)} mm · 시드 ${c.n}/${c.target_seeds||3}`;
+      return `<td class="num ${isB?'best':''}" style="${heatBg(c.nugget_mae)}" title="${esc(tip)}">${fmt(c.nugget_mae,3)} <span class="sec-t">(${c.n}/${c.target_seeds||3})</span></td>`;
+    }).join('');
+    const mCls = (r.complete_panels === 3 && bestM != null && r.mean_nugget_mae === bestM) ? 'best' : '';
+    const mTxt = r.mean_nugget_mae != null ? `${fmt(r.mean_nugget_mae,3)}${r.complete_panels<3?' †':''}` : '-';
+    return `<tr><td style="font-weight:600">${esc(String(r.arm).replace('V3_',''))}</td>${cells}<td class="num ${mCls}" style="${heatBg(r.mean_nugget_mae)}">${mTxt}</td><td class="num sec-t">${r.mean_energy_p95!=null?Number(r.mean_energy_p95).toExponential(1):'-'}</td><td class="num sec-t">${fmtMin(r.mean_seconds)}</td></tr>`;
+  }).join('');
+}
+
+function renderWaveV2Matrix(wv2){
+  const q = wv2.queue || {};
+  const p0 = q.P0 || {completed:0,pending:36,claimed:0};
+  const p1 = q.P1 || {completed:0,pending:54,claimed:0};
+  const p2 = q.P2 || {completed:0,pending:144,claimed:0};
+  const p0Tot = (p0.completed||0)+(p0.pending||0)+(p0.claimed||0) || 36;
+  const p1Tot = (p1.completed||0)+(p1.pending||0)+(p1.claimed||0) || 54;
+  const p2Tot = (p2.completed||0)+(p2.pending||0)+(p2.claimed||0) || 144;
+  const actCnt = Number(wv2.active_v2_worker_count ?? 0);
+
+  el('v2Badge').textContent = `${wv2.done||0} / ${wv2.total||234} (${Number(wv2.pct||0).toFixed(1)}%) · 활성 워커 ${actCnt}`;
+  el('v2TotalTxt').textContent = `${wv2.done||0} / ${wv2.total||234} (${Number(wv2.pct||0).toFixed(1)}%)`;
+  el('v2TotalBar').style.width = `${Math.min(100, Number(wv2.pct||0))}%`;
+
+  el('v2TierBars').innerHTML = [
+    ['P0 핵심 4모델', p0.completed||0, p0Tot, ''],
+    ['P1 증류 · 인과 · 소형', p1.completed||0, p1Tot, 'mut'],
+    ['P2 15시드 확장', p2.completed||0, p2Tot, 'mut'],
+  ].map(([l,d,t,c]) => {
+    const pct = t ? (100 * d / t).toFixed(1) : '0.0';
+    return `<div class="mrow"><span>${esc(l)}</span><span>${d} / ${t} (${pct}%)</span></div><div class="bar"><div class="fill ${c}" style="width:${pct}%"></div></div>`;
+  }).join('');
+
+  const rate = wv2.rate_per_hr != null ? `${Number(wv2.rate_per_hr).toFixed(1)}건/시간` : '집계 중';
+  const etaP0 = wv2.p0_eta_hr != null ? `약 ${Number(wv2.p0_eta_hr).toFixed(1)}시간` : '집계 중';
+  const etaTot = wv2.total_eta_hr != null ? `약 ${Number(wv2.total_eta_hr).toFixed(1)}시간` : '-';
+  el('v2EtaBox').innerHTML = `처리 속도: <strong>${esc(rate)}</strong> · P0 잔여 ETA: <strong>${esc(etaP0)}</strong><div class="meta" style="margin-top:2px">전체 큐 ETA (현재 속도 기준): ${esc(etaTot)}</div>`;
+
+  const vw = wv2.v2_workers || {};
+  const w0 = vw.v2_gpu0 || {alive:false, pid:null};
+  const w1 = vw.v2_gpu1 || {alive:false, pid:null};
+  el('v2WorkerChips').innerHTML = [
+    w1.alive
+      ? `<span class="chip run"><span class="dot run"></span>GPU 1 워커: PID ${esc(w1.pid)}</span>`
+      : `<span class="chip idle"><span class="dot"></span>GPU 1 워커: 대기</span>`,
+    w0.alive
+      ? `<span class="chip run"><span class="dot run"></span>GPU 0 워커: PID ${esc(w0.pid)}</span>`
+      : `<span class="chip idle"><span class="dot"></span>GPU 0 워커: Track X 종료 후 자동 투입</span>`,
+  ].join('');
+
+  const mat = wv2.panel_matrix || [];
+  const pnls = ['W0002', 'W0011', 'W0015'];
+  const bestP = {};
+  for(const pnl of pnls){
+    const vals = mat.map(r => r.panels && r.panels[pnl] ? r.panels[pnl].nugget_mae : null).filter(v => v != null);
+    bestP[pnl] = vals.length ? Math.min(...vals) : null;
+  }
+  const compM = mat.filter(r => r.complete_panels === 3 && r.mean_nugget_mae != null).map(r => r.mean_nugget_mae);
+  const bestM = compM.length ? Math.min(...compM) : null;
+
+  el('v2MatrixBody').innerHTML = mat.map(r => {
+    const cells = pnls.map(pnl => {
+      const c = r.panels ? r.panels[pnl] : null;
+      if(!c || c.nugget_mae == null) return `<td class="num muted">-</td>`;
+      const isB = bestP[pnl] != null && Math.abs(c.nugget_mae - bestP[pnl]) < 1e-6;
+      const tip = `압흔 MAE ${fmt(c.center_mae,4)} mm · 표면 RMSE ${fmt(c.map_rmse,4)} mm · R² ${fmt(c.map_r2,3)} · 시드 ${c.n}/${c.target_seeds||3}`;
+      return `<td class="num ${isB?'best':''}" style="${heatBg(c.nugget_mae)}" title="${esc(tip)}">${fmt(c.nugget_mae,3)} <span class="sec-t">(${c.n}/${c.target_seeds||3})</span></td>`;
+    }).join('');
+    const mCls = (r.complete_panels === 3 && bestM != null && r.mean_nugget_mae === bestM) ? 'best' : '';
+    const uTip = r.unit_mean_nugget_mae != null ? `단위 단순평균: ${fmt(r.unit_mean_nugget_mae,4)} mm (${r.units}단위)` : '';
+    const mTxt = r.mean_nugget_mae != null ? `${fmt(r.mean_nugget_mae,3)}${r.complete_panels<3?' †':''}` : '-';
+    return `<tr>
+      <td style="font-weight:600">${esc(String(r.arm).replace('V2_',''))}</td>
+      ${cells}
+      <td class="num ${mCls}" style="${heatBg(r.mean_nugget_mae)}" title="${esc(uTip)}">${mTxt}</td>
+      <td class="num sec-t">${r.mean_energy_p95!=null?Number(r.mean_energy_p95).toExponential(1):'-'}</td>
+      <td class="num sec-t">${fmtMin(r.mean_seconds)}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderOperations(s){
+  const wk = (s.campaigns || {}).weekend || {};
+  const tx = (s.campaigns || {}).track_x || {};
+  const pb = (s.campaigns || {}).phase_b || {};
+
+  el('supModeLbl').textContent = wk.supervisor_label || '-';
+
+  // Track X
+  el('txTxt').textContent = `${tx.done||0} / ${tx.total||27} (${Number(tx.pct||0).toFixed(1)}%)`;
+  el('txBar').style.width = `${Math.min(100, Number(tx.pct||0))}%`;
+  el('txBar').className = 'fill ' + (tx.state === 'completed' ? 'arch' : (tx.state === 'running' ? '' : 'mut'));
+  const txTag = el('txStateTag');
+  txTag.textContent = tx.state_label || '-';
+  txTag.className = 'tag ' + (tx.state === 'completed' ? 'arch' : (tx.state === 'running' ? 'run' : 'idle'));
+
+  const armsDet = tx.arms_detail || [];
+  el('txArms').innerHTML = armsDet.map(a => {
+    if(a.status === 'done') return `<span class="chip done">✓ ${esc(a.short)} ${a.done}/${a.total}</span>`;
+    if(a.status === 'running') return `<span class="chip run"><span class="dot run"></span>${esc(a.short)} ${a.done}/${a.total} 진행 중</span>`;
+    return `<span class="chip idle">○ ${esc(a.short)} ${a.done}/${a.total}</span>`;
+  }).join('');
+
+  // Weekend
+  el('wkTotalTxt').textContent = `${wk.done||0} / ${wk.total||501} (${Number(wk.pct||0).toFixed(1)}%)`;
+  el('wkTotalBar').style.width = `${Math.min(100, Number(wk.pct||0))}%`;
+  el('wkWaves').innerHTML = Object.entries(wk.waves || {}).map(([k,v]) =>
+    `<div class="mini"><div class="k">Wave ${esc(k)}</div><div class="v">${v.done}/${v.total} (${Number(v.pct||0).toFixed(1)}%)</div></div>`
+  ).join('');
+
+  const wEntries = Object.entries(wk.active_workers || {});
+  const actW = wEntries.filter(([,v]) => v.alive);
+  const idleW = wEntries.filter(([,v]) => !v.alive);
+  el('wkFoldSum').textContent = `워커 슬롯 현황: 활성 ${actW.length} · 대기 ${idleW.length}`;
+  el('wkWorkers').innerHTML = wEntries.map(([k,v]) =>
+    v.alive
+      ? `<span class="chip run"><span class="dot run"></span>${esc(k)}: PID ${esc(v.pid)}</span>`
+      : `<span class="chip idle">○ ${esc(k)}: 대기</span>`
+  ).join('');
+
+  // Phase B Archive (collapsed by default)
+  const pbOrd = pb.ordered_blocks || [];
+  const pbTot = Number(pb.total_units || pbOrd.reduce((a,b) => a + Number(b.done||0), 0));
+  el('pbArchTitle').textContent = pb.complete ? '✓ Phase B 선행 캠페인 완료 (아카이브)' : '● Phase B 선행 캠페인 진행 중';
+  el('pbArchMeta').textContent = `${pbTot}단위 · ${Number(pb.elapsed_hours||0).toFixed(1)}시간 ▾`;
+  el('pbTxt').textContent = pb.complete ? `전체 완료 (${pbTot}단위)` : `${pbTot}단위`;
+  el('pbBar').style.width = pb.complete ? '100%' : '50%';
+  el('pbBlocks').innerHTML = pbOrd.map(b => `<span class="chip done">${esc(b.name)}: ${b.done}</span>`).join('');
+}
+
+function renderSystemCard(s){
+  const ws = s.workstation || {};
+  const dm = s.daemons || {};
+  const svcs = dm.services || [];
+  const runCnt = svcs.filter(x => x.state === 'running' || x.state === 'ok').length;
+  el('sysHealthSummary').textContent = `활성/정상 ${runCnt} · 전체 ${svcs.length}`;
+
+  el('svcGrid').innerHTML = svcs.map(sv => {
+    const dotCls = sv.state === 'running' ? 'run' : (sv.state === 'ok' ? 'online' : (sv.state === 'done' ? 'arch' : (sv.state === 'warn' ? 'warn' : '')));
+    return `<div class="svc-item">
+      <span class="svc-name"><span class="dot ${dotCls}"></span>${esc(sv.name)}</span>
+      <span class="svc-det">${esc(sv.detail)}</span>
+    </div>`;
+  }).join('');
+
+  const diskLabels = {C:'C: 시스템', D:'D: 데이터', E:'E: 보조/모델'};
+  el('diskGrid').innerHTML = Object.entries(ws.disks || {}).map(([d,v]) => {
+    const usedPct = Number(v.used_pct || 0);
+    const usedG = v.used_gib != null ? Number(v.used_gib).toFixed(1) : Math.max(0, Number(v.total_gb||0) - Number(v.free_gb||0)).toFixed(1);
+    const totG = v.total_gib != null ? Number(v.total_gib).toFixed(1) : Number(v.total_gb||0).toFixed(1);
+    const freeG = v.free_gib != null ? Number(v.free_gib).toFixed(1) : Number(v.free_gb||0).toFixed(1);
+    const barCls = usedPct >= 90 ? 'bad' : (usedPct >= 75 ? 'warn' : 'mut');
+    return `<div class="disk-row">
+      <div class="disk-hdr"><strong>${esc(diskLabels[d] || (d+':'))}</strong><span>${usedG} / ${totG} GiB (${usedPct.toFixed(1)}% · 여유 ${freeG} GiB)</span></div>
+      <div class="bar"><div class="fill ${barCls}" style="width:${Math.min(100,Math.max(0,usedPct))}%"></div></div>
+    </div>`;
+  }).join('');
+
+  const q = s.autonomous_quota || {};
+  const agyRem = q.agy_weekly_remaining_pct != null ? Number(q.agy_weekly_remaining_pct) : null;
+  const agyCnt = q.agy_cycle_count ?? 0, agyMax = q.max_agy_cycles ?? 24;
+  const agyTag = q.agy_weekly_updated_kst ? '수동 ' + q.agy_weekly_updated_kst.slice(11,16) : '미연동';
+  const gptRem = q.codex_weekly_remaining_pct != null ? Number(q.codex_weekly_remaining_pct) : null;
+  const gptFloor = Number(q.codex_reserve_floor_pct ?? 10.5);
+  const agyCol = (agyRem != null && agyRem <= 25) ? 'var(--warn)' : 'var(--run)';
+
+  el('quotaBarBox').innerHTML = `
+    <div class="qbar-h">
+      <strong style="color:var(--txt)">모델별 주간 잔여 쿼터</strong>
+      <span class="qbar-note">┆ ${gptFloor.toFixed(1)}% 하한선</span>
+    </div>
+    <div class="qbar-row" title="Antigravity(Carbon) 주간 잔여율 (${esc(agyTag)}) · 점검 주기 ${agyCnt}/${agyMax}">
+      <span class="qlbl">Carbon (AGY)</span>
+      <div class="qtrack">
+        <div class="qfill" style="width:${agyRem!=null?Math.min(100,Math.max(0,agyRem)):0}%;background:${agyCol}"></div>
+        <div class="qtick" style="left:${gptFloor}%" title="예약 하한 ${gptFloor.toFixed(1)}%"></div>
+      </div>
+      <span class="qval">${agyRem!=null?agyRem.toFixed(1)+'%':'미연동'} <span class="muted">(${esc(agyTag)})</span></span>
+    </div>
+    <div class="qbar-row" title="OpenAI Codex(GPT) 주간 잔여율 (세션 JSONL 자동 수집)">
+      <span class="qlbl">GPT (Codex)</span>
+      <div class="qtrack">
+        <div class="qfill" style="width:${gptRem!=null?Math.min(100,Math.max(0,gptRem)):0}%;background:var(--ok)"></div>
+        <div class="qtick" style="left:${gptFloor}%" title="예약 하한 ${gptFloor.toFixed(1)}%"></div>
+      </div>
+      <span class="qval">${gptRem!=null?gptRem.toFixed(1)+'%':'-'} <span class="muted">(자동 수집)</span></span>
+    </div>
+    <div class="meta" style="margin-top:6px">점검 주기: ${agyCnt} / ${agyMax} · 대화 누적: +${Number(q.transcript_delta_mb||0).toFixed(2)} MiB</div>
+  `;
+}
+
+function renderRecentUnits(s){
+  const all = s.recent_units || [];
+  let filtered = all.filter(r => recFilter === 'ALL' || r.campaign === recFilter);
+  const sortMode = el('recSort').value;
+  filtered = [...filtered].sort((a, b) => {
+    if(sortMode === 'nug_asc') return (a.nugget_mae ?? 999) - (b.nugget_mae ?? 999);
+    if(sortMode === 'map_asc') return (a.map_rmse ?? 999) - (b.map_rmse ?? 999);
+    if(sortMode === 'sec_asc') return (a.seconds ?? 9e9) - (b.seconds ?? 9e9);
+    return (b.mtime ?? 0) - (a.mtime ?? 0);
+  });
+  const totalF = filtered.length;
+  recVisibleItems = recExpanded ? filtered : filtered.slice(0, 8);
+  el('recBody').innerHTML = recVisibleItems.map((r, i) => {
+    const d = r.delta_vs_gbdt;
+    const dTxt = d == null ? '-' : `${d > 0 ? '+' : ''}${Number(d).toFixed(4)}`;
+    const dCls = d == null ? 'muted' : (d < 0 ? 'good' : (d > 0 ? 'bad' : 'sec-t'));
+    return `<tr class="clickable" onclick="openUnitDrawer(${i})">
+      <td class="sec-t">${esc((r.finished_kst||'').slice(11,19))}</td>
+      <td>${campTag(r.campaign)}</td>
+      <td style="font-weight:600">${esc(String(r.arm||'').replace('V2_',''))}</td>
+      <td class="sec-t">${esc(r.panel)} · s${esc(r.seed)}</td>
+      <td class="num">${fmt(r.nugget_mae,4)}</td>
+      <td class="num ${dCls}">${dTxt}</td>
+      <td class="num">${fmt(r.map_rmse,4)}</td>
+      <td class="num sec-t">${fmtMin(r.seconds)}</td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="8" class="muted" style="text-align:center;padding:18px">해당 필터의 완료 기록 없음</td></tr>`;
+
+  el('recCountTxt').textContent = `${recVisibleItems.length} / ${totalF}건 표시 (행 클릭 시 상세 정보)`;
+  const btn = el('recToggleBtn');
+  if(totalF <= 8){
+    btn.style.display = 'none';
+  }else{
+    btn.style.display = 'inline-block';
+    btn.textContent = recExpanded ? '8건으로 접기' : `전체 ${totalF}건 보기`;
+  }
+}
+
+function toggleRecExpand(){
+  recExpanded = !recExpanded;
+  if(lastPayload && lastPayload.snapshot) renderRecentUnits(lastPayload.snapshot);
+}
+
+function openUnitDrawer(idx){
+  const r = recVisibleItems[idx];
+  if(!r) return;
+  el('drSub').textContent = `${fmtCamp(r.campaign)} · ${r.wave || '-'} · ${r.panel} (seed ${r.seed})`;
+  el('drTitle').textContent = r.arm || '-';
+  const vramGib = r.peak_vram_mb != null ? (Number(r.peak_vram_mb) / 1024).toFixed(2) + ' GiB' : '-';
+  const d = r.delta_vs_gbdt;
+  const rows = [
+    ['완료 시각', r.finished_kst || '-'],
+    ['너겟 직경 MAE', r.nugget_mae != null ? fmt(r.nugget_mae,4) + ' mm' : '-'],
+    ['Raw GBDT 대비 Δ', d != null ? `${d>0?'+':''}${Number(d).toFixed(4)} mm` : '-'],
+    ['중심 압흔 MAE', r.center_mae != null ? fmt(r.center_mae,4) + ' mm' : '-'],
+    ['2D 표면 RMSE', r.map_rmse != null ? fmt(r.map_rmse,4) + ' mm' : '-'],
+    ['2D 표면 R²', fmt(r.map_r2,4)],
+    ['반경 프로파일 MAE', r.profile_mae != null ? fmt(r.profile_mae,4) + ' mm' : '-'],
+    ['에너지 보존 잔차 P95', r.energy_p95 != null ? Number(r.energy_p95).toExponential(2) : '-'],
+    ['피크 VRAM', vramGib],
+    ['학습 소요시간', fmtMin(r.seconds)],
+  ];
+  el('drBody').innerHTML = rows.map(([k,v]) => `<div class="kv-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
+  el('unitDrawerBg').classList.add('open');
+}
+function closeUnitDrawer(){ el('unitDrawerBg').classList.remove('open'); }
+document.addEventListener('keydown', e => { if(e.key === 'Escape') closeUnitDrawer(); });
+
 function renderPayload(data, sourceLabel){
   lastPayload = data;
   const s = data.snapshot;
-  if(!s){
-    el('hwMeta').textContent = '스냅샷 대기 중...';
-    return;
-  }
+  if(!s){ el('hdrCollected').textContent = '스냅샷 대기 중...'; return; }
   const ws = s.workstation || {};
-  const ol = ws.ollama || {};
-  el('hwMeta').textContent = `${ws.cpu||''} · ${ws.ram||''} · 최종 스냅샷 ${s.collected_at_kst||'-'} · Ollama VRAM ${ol.vram_mb??0} MiB (${sourceLabel})`;
-  el('secTxt').textContent = `AES-256-GCM · ${sourceLabel}`;
+  el('hdrCollected').textContent = `최종 수집 ${s.collected_at_kst || '-'}`;
+  el('hdrSpec').title = `${ws.cpu || ''} · ${ws.ram || ''}`;
 
-  el('gpuGrid').innerHTML = (ws.gpus||[]).map(g=>`
-    <div class="card">
-      <h2><span>GPU ${esc(g.idx)} · ${esc(String(g.name||'').replace('NVIDIA GeForce ',''))}</span><span>${esc(g.temp_c)}°C · ${esc(g.power_w)}W</span></h2>
-      <div class="metric-row"><span>연산 가동률</span><span>${esc(g.util_pct)}%</span></div>
-      <div class="bar"><div class="fill" style="width:${Math.min(100,Math.max(0,Number(g.util_pct||0)))}%"></div></div>
-      <div class="metric-row" style="margin-top:8px"><span>전용 VRAM</span><span>${Number(g.mem_mb||0).toLocaleString()} / ${Number(g.tot_mb||0).toLocaleString()} MiB (${esc(g.mem_pct)}%)</span></div>
-      <div class="bar"><div class="fill purp" style="width:${Math.min(100,Math.max(0,Number(g.mem_pct||0)))}%"></div></div>
-    </div>`).join('');
-
+  renderGpus(ws, data.history || []);
   renderKpis(s);
+  renderWaveV3Matrix((s.campaigns || {}).wave_v3 || {});
+  renderWaveV2Matrix((s.campaigns || {}).wave_v2 || {});
+  renderOperations(s);
+  renderSystemCard(s);
+  renderRecentUnits(s);
 
-  const wk = (s.campaigns||{}).weekend || {};
-  el('wkBadge').textContent = wk.supervisor_state || '-';
-  el('wkTotalTxt').textContent = `${wk.done||0} / ${wk.total||501} (${wk.pct||0}%)`;
-  el('wkTotalBar').style.width = `${Math.min(100, Number(wk.pct||0))}%`;
-  el('wkWaves').innerHTML = Object.entries(wk.waves||{}).map(([k,v])=>`
-    <div class="metric-row"><span>Wave ${esc(k)}</span><span>${esc(v.done)}/${esc(v.total)} (${esc(v.pct)}%)</span></div>
-    <div class="bar"><div class="fill" style="width:${Math.min(100, Number(v.pct||0))}%"></div></div>`).join('');
-  el('wkWorkers').innerHTML = Object.entries(wk.active_workers||{}).map(([k,v])=>
-    `<span class="chip ${v.alive?'on':''}">${esc(k)}: ${v.alive?'PID '+esc(v.pid):'대기'}</span>`).join('');
-
-  const pb = (s.campaigns||{}).phase_b || {};
-  const tx = (s.campaigns||{}).track_x || {};
-  const activePairs = Object.entries(pb.active||{}).map(([g,b])=>`GPU${g}:${b}`).join(' · ');
-  el('preBadge').textContent = pb.complete ? 'Phase B 완료' : (`경과 ${pb.elapsed_hours||0}h` + (activePairs ? ` · ${activePairs}` : ''));
-  const pbDone = Object.values(pb.blocks||{}).reduce((a,b)=>a+Number(b||0),0);
-  const pbPct = pb.complete ? 100 : Math.min(99, Math.round(100 * pbDone / 513));
-  el('pbTxt').textContent = pb.complete ? '전체 완료' : `${pbDone}/513 · 완료: ${(pb.completed||[]).join(', ')||'없음'}`;
-  el('pbBar').style.width = `${pbPct}%`;
-  el('pbBlocks').innerHTML = Object.entries(pb.blocks||{}).map(([k,v])=>`<span class="chip on">${esc(k)}: ${esc(v)}</span>`).join('');
-  el('txTxt').textContent = `${tx.done||0} / ${tx.total||27} (${tx.pct||0}%) · ${tx.state||'-'}`;
-  el('txBar').style.width = `${Math.min(100, Number(tx.pct||0))}%`;
-  el('txArms').innerHTML = Object.entries(tx.per_arm||{}).map(([k,v])=>`<span class="chip on">${esc(k.split('_')[0])}: ${esc(v)}</span>`).join('');
-
-  const dm = s.daemons || {};
-  el('daemonChips').innerHTML = [
-    ['Phase B', dm.phase_b_alive],
-    ['Track X', dm.track_x_alive],
-    ['주말 감독기', dm.weekend_supervisor_alive],
-    ['Ollama 0-VRAM', ol.zero_vram_ok],
-  ].map(([n,on])=>`<span class="chip ${on?'on':''}">${esc(n)}: ${on?'정상':'대기/비활성'}</span>`).join('');
-
-  el('diskGrid').innerHTML = Object.entries(ws.disks||{}).map(([d,v])=>`
-    <div class="mini"><div class="k">${esc(d)}: 여유</div><div class="v">${esc(v.free_gb)} GB</div></div>`).join('');
-
-  renderSpark(data.history || []);
-
-  // Regression Leaderboard with campaign filter & sort metric
-  const flt = el('campFilter').value;
-  const sortKey = el('sortMetric').value;
-  let rows = (s.leaderboard||[]).filter(r=>flt==='ALL'||r.campaign===flt);
-  rows = [...rows].sort((a,b)=>{
-    const av = a[sortKey]==null?999999:Number(a[sortKey]);
-    const bv = b[sortKey]==null?999999:Number(b[sortKey]);
-    if(av !== bv) return av - bv;
-    return (a.nugget_mae??999) - (b.nugget_mae??999);
-  });
-  el('lbCount').textContent = `${rows.length}개 모델`;
-  const validVals = rows.map(r=>r[sortKey]).filter(v=>v!==null&&v!==undefined);
-  const minVal = validVals.length ? Math.min(...validVals) : 999999;
-
-  el('lbBody').innerHTML = rows.map((r,idx)=>{
-    const rank = idx + 1;
-    const d = r.delta_vs_gbdt;
-    const dTxt = d==null?'-':`${d>0?'+':''}${Number(d).toFixed(4)}`;
-    const dCls = d==null?'':(d<0?'good':(d>0?'bad':''));
-    const ciTitle = r.ci_vs_g05 ? `title="G05 대비 95% CI: ${r.ci_vs_g05.delta} [${r.ci_vs_g05.low}, ${r.ci_vs_g05.high}]"` : '';
-    return `<tr ${ciTitle}>
-      ${rankCell(rank)}
-      <td>${esc(r.campaign)}</td>
-      <td>${esc(r.arm)}</td>
-      <td>${verdictBadge(r.verdict)}</td>
-      <td class="num">${esc(r.units)}</td>
-      <td class="num ${sortKey==='nugget_mae'&&r.nugget_mae===minVal?'best':''}">${fmt(r.nugget_mae)}</td>
-      <td class="num ${dCls}">${dTxt}</td>
-      <td class="num ${sortKey==='center_mae'&&r.center_mae===minVal?'best':''}">${fmt(r.center_mae)}</td>
-      <td class="num ${sortKey==='map_rmse'&&r.map_rmse===minVal?'best':''}">${fmt(r.map_rmse)}</td>
-      <td class="num ${sortKey==='profile_mae'&&r.profile_mae===minVal?'best':''}">${fmt(r.profile_mae)}</td>
-      <td class="num ${sortKey==='energy_p95'&&r.energy_p95===minVal?'best':''}">${r.energy_p95==null?'-':Number(r.energy_p95).toExponential(2)}</td>
+  // Zero-FewShot Tab
+  const zf = s.zero_fewshot || {}, v3eb = ((s.campaigns||{}).wave_v3||{}).eb_summary || {};
+  const zfCalib = el('zfCalibFilter').value, zfAll = buildUnifiedZfRows(s, zfCalib);
+  const zfStrat = el('zfStratFilter').value, zfCoreOnly = el('zfCoreOnly').checked;
+  renderFewShotCanvas(zfAll, zfStrat);
+  const zfRows = zfAll.filter(r =>
+    (zfStrat === 'ALL' || r.strategy === zfStrat) &&
+    (!zfCoreOnly || (r.arm||'').startsWith('ML_') || (r.arm||'').startsWith('V3_') || (r.arm||'').includes('V2_') || (r.arm||'').startsWith('H3_GeoFV_MultiRes') || (r.arm||'').startsWith('X1_'))
+  );
+  el('zfBadge').textContent = v3eb.available
+    ? `V3 EB 갱신 ${v3eb.updated_kst||'-'} · 수락 ${v3eb.accepted||0}단위 (V3 ${v3eb.v3_units||0}) · bootstrap ${v3eb.draws||20000}회`
+    : (zf.available ? `갱신 ${zf.updated_kst||'-'} · Wave V2 ${zf.wave_v2_units||0}단위` : '집계 대기');
+  el('zfBody').innerHTML = zfRows.map(r => {
+    const stTag = r.strategy === 'Operator_UQ_Active_K' ? '<span class="tag run">Active</span>' : (r.strategy === 'Medoid_DOpt_Curriculum_K' ? '<span class="tag ok">Medoid</span>' : (r.strategy === 'Random_K' ? '<span class="tag idle">Random</span>' : '<span class="tag indigo">MaxMin</span>'));
+    const redTxt = (r.red_vs_target_030!=null || r.red_vs_twostage_030!=null) ? `-${r.red_vs_target_030??'-'}% / -${r.red_vs_twostage_030??'-'}%` : '-';
+    const covTxt = (r.cov_k0!=null || r.cov_k10!=null) ? `${r.cov_k0!=null?(r.cov_k0*100).toFixed(1)+'%':'-'} → ${r.cov_k10!=null?(r.cov_k10*100).toFixed(1)+'%':'-'}` : '-';
+    return `<tr>
+      <td>${stTag}</td>
+      <td>${esc(r.method)}${r.all_panels?'':' <span class="warn-t">†</span>'}</td>
+      <td class="num">${fmt(r.k0_mae,3)}</td>
+      <td class="num sec-t">${fmt(r.oracle_mae,3)}</td>
+      <td class="num">${fmt(r.k3_mae,3)}</td>
+      <td class="num">${fmt(r.k5_mae,3)}</td>
+      <td class="num">${fmt(r.k10_mae,3)}</td>
+      <td class="num">${fmt(r.k20_mae,3)}</td>
+      <td class="num">${fmt(r.k50_mae,3)}</td>
+      <td class="num good">${r.k_star_030!=null?`<b>${r.k_star_030}</b>`:'&gt;50'}</td>
+      <td class="num">${r.k_star_025!=null?r.k_star_025:'&gt;50'}</td>
+      <td class="num good">${esc(redTxt)}</td>
+      <td class="num sec-t">${esc(covTxt)}</td>
     </tr>`;
   }).join('');
 
-  // Causal V-I Quality Ranking
-  let crows = (s.causal_leaderboard||[]).filter(r=>flt==='ALL'||r.campaign===flt);
+  // Leaderboard Tab
+  const flt = el('campFilter').value, sortKey = el('sortMetric').value, onlyComplete = el('onlyComplete').checked;
+  let rows = (s.leaderboard || []).filter(r => (flt === 'ALL' || r.campaign === flt) && (!onlyComplete || r.all_panels || (r.panel_count ?? 0) >= 3));
+  rows = [...rows].sort((a,b) => (a[sortKey] ?? 999999) - (b[sortKey] ?? 999999));
+  el('lbCount').textContent = `${rows.length}개 모델`;
+  const validVals = rows.map(r => r[sortKey]).filter(v => v != null), minVal = validVals.length ? Math.min(...validVals) : 999999;
+  el('lbBody').innerHTML = rows.map((r,idx) => {
+    const rank = idx + 1, d = r.delta_vs_gbdt;
+    const dTxt = d == null ? '-' : `${d>0?'+':''}${Number(d).toFixed(4)}`;
+    const dCls = d == null ? 'muted' : (d < 0 ? 'good' : (d > 0 ? 'bad' : 'sec-t'));
+    const cnt = Number(r.panel_count ?? (r.all_panels ? 3 : 0));
+    const covTxt = (r.all_panels || cnt >= 3) ? `<span class="sec-t">${cnt}/3</span>` : `<span class="tag warn">${cnt}/3 †</span>`;
+    return `<tr>
+      <td class="rk ${rank===1?'rk1':''}">${rank}</td>
+      <td>${campTag(r.campaign)}</td>
+      <td style="font-weight:600">${esc(r.arm)}</td>
+      <td>${covTxt}</td>
+      <td>${verdictText(r.verdict)}</td>
+      <td class="num sec-t">${esc(r.units)}</td>
+      <td class="num ${sortKey==='nugget_mae'&&r.nugget_mae===minVal?'best':''}">${fmt(r.nugget_mae,4)}</td>
+      <td class="num ${dCls}">${dTxt}</td>
+      <td class="num ${sortKey==='center_mae'&&r.center_mae===minVal?'best':''}">${fmt(r.center_mae,4)}</td>
+      <td class="num ${sortKey==='map_rmse'&&r.map_rmse===minVal?'best':''}">${fmt(r.map_rmse,4)}</td>
+      <td class="num ${sortKey==='profile_mae'&&r.profile_mae===minVal?'best':''}">${fmt(r.profile_mae,4)}</td>
+      <td class="num sec-t ${sortKey==='energy_p95'&&r.energy_p95===minVal?'best':''}">${r.energy_p95==null?'-':Number(r.energy_p95).toExponential(2)}</td>
+    </tr>`;
+  }).join('');
+
+  const crows = (s.causal_leaderboard || []).filter(r => flt === 'ALL' || r.campaign === flt);
   el('causalCount').textContent = `${crows.length}개 모델`;
-  const maxF1 = crows.length && crows[0].macro_f1!=null ? Math.max(...crows.map(c=>c.macro_f1??-1)) : -1;
-  el('causalBody').innerHTML = crows.map((r,idx)=>`<tr>
-    ${rankCell(idx+1)}
-    <td>${esc(r.campaign)}</td>
-    <td>${esc(r.arm)}</td>
-    <td>${verdictBadge(r.verdict)}</td>
-    <td class="num">${esc(r.folds)}</td>
-    <td class="num ${r.macro_f1===maxF1?'best':''}">${fmt(r.macro_f1)}</td>
-    <td class="num">${fmt(r.sep_recall)}</td>
-    <td class="num">${fmt(r.accuracy)}</td>
-    <td class="num">${fmt(r.referral)}</td>
+  const maxF1 = crows.length ? Math.max(...crows.map(c => c.macro_f1 ?? -1)) : -1;
+  el('causalBody').innerHTML = crows.map((r,idx) => `<tr>
+    <td class="rk ${idx===0?'rk1':''}">${idx+1}</td>
+    <td>${campTag(r.campaign)}</td>
+    <td style="font-weight:600">${esc(r.arm)}</td>
+    <td>${verdictText(r.verdict)}</td>
+    <td class="num sec-t">${esc(r.folds)}</td>
+    <td class="num ${r.macro_f1===maxF1?'best':''}">${fmt(r.macro_f1,4)}</td>
+    <td class="num">${r.sep_recall!=null?(r.sep_recall*100).toFixed(1)+'%':'-'}</td>
+    <td class="num">${r.accuracy!=null?(r.accuracy*100).toFixed(1)+'%':'-'}</td>
+    <td class="num sec-t">${r.referral!=null?(r.referral*100).toFixed(1)+'%':'-'}</td>
   </tr>`).join('');
 
-  el('recBody').innerHTML = (s.recent_units||[]).map(r=>`<tr>
-    <td>${esc((r.finished_kst||'').slice(5,19))}</td><td>${esc(r.arm)}</td>
-    <td>${esc(r.panel)} s${esc(r.seed)}</td><td class="num">${fmt(r.nugget_mae)}</td><td class="num">${fmt(r.map_rmse)}</td>
+  // Literature Tab
+  const lit = s.literature || {}, litCyc = Number(lit.last_cycle || 62), litTarget = Number(lit.total_target_cycle || 104);
+  const litPct = Math.min(100, Math.max(0, Math.round(100 * (litCyc - 62) / Math.max(1, litTarget - 62))));
+  el('litBadge').textContent = `누적 ${lit.total_papers||1059}편 (+${lit.new_papers||0})`;
+  el('litTopic').textContent = lit.last_topic || '-';
+  el('litProgressTxt').textContent = `Cycle ${litCyc} / ${litTarget} (${litPct.toFixed(0)}%)`;
+  el('litBar').style.width = `${litPct}%`;
+  el('litBody').innerHTML = (lit.recent_papers || []).map(p => `<tr>
+    <td class="num sec-t">${esc(p.cycle)}</td>
+    <td class="num sec-t">${esc(p.year)}</td>
+    <td style="white-space:normal;max-width:560px">${esc(p.title)}</td>
+    <td class="sec-t">${esc(p.venue)}</td>
+    <td class="sec-t">${esc(p.doi_or_arxiv)}</td>
   </tr>`).join('');
-  updateHeartbeatUI();
+
+  updateHeartbeatUI(sourceLabel);
 }
+
+// Event bindings
+document.querySelectorAll('#recFilterPills button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    recFilter = btn.dataset.rf;
+    document.querySelectorAll('#recFilterPills button').forEach(b => b.classList.toggle('active', b === btn));
+    if(lastPayload && lastPayload.snapshot) renderRecentUnits(lastPayload.snapshot);
+  });
+});
+el('recSort').addEventListener('change', () => {
+  if(lastPayload && lastPayload.snapshot) renderRecentUnits(lastPayload.snapshot);
+});
+document.querySelectorAll('th.sortable').forEach(th => {
+  th.addEventListener('click', () => {
+    el('recSort').value = th.dataset.rsort;
+    if(lastPayload && lastPayload.snapshot) renderRecentUnits(lastPayload.snapshot);
+  });
+});
+['campFilter','sortMetric','onlyComplete','zfCalibFilter','zfStratFilter','zfCoreOnly'].forEach(id => {
+  el(id).addEventListener('change', () => { if(lastPayload) renderPayload(lastPayload, 'LOCAL'); });
+});
 
 async function fetchFromApi(cfg){
   const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(cfg.g)}`, {cache:'no-store'});
-  if(res.status === 403 || res.status === 429){
-    apiBackoffUntil = Date.now() + 15 * 60 * 1000;
-    throw new Error('GitHub API 속도 제한 — CDN 경로로 전환');
-  }
+  if(res.status === 403 || res.status === 429){ apiBackoffUntil = Date.now() + 900000; throw new Error('API 한도 — CDN 전환'); }
   if(!res.ok) throw new Error(`API HTTP ${res.status}`);
-  const j = await res.json();
-  const f = (j.files || {})['state.enc.json'];
-  if(!f) throw new Error('state.enc.json 파일 없음');
+  const j = await res.json(), f = (j.files || {})['state.enc.json'];
+  if(!f) throw new Error('state.enc.json 없음');
   if(!f.truncated && f.content) return JSON.parse(f.content);
   const rawRes = await fetch(`${f.raw_url}?t=${Date.now()}`, {cache:'no-store'});
-  if(!rawRes.ok) throw new Error(`Raw URL HTTP ${rawRes.status}`);
+  if(!rawRes.ok) throw new Error(`Raw HTTP ${rawRes.status}`);
   return await rawRes.json();
 }
-
 async function fetchFromCdn(cfg){
-  const url = `https://gist.githubusercontent.com/${encodeURIComponent(cfg.u)}/${encodeURIComponent(cfg.g)}/raw/state.enc.json?t=${Date.now()}`;
-  const res = await fetch(url, {cache:'no-store'});
+  const res = await fetch(`https://gist.githubusercontent.com/${encodeURIComponent(cfg.u)}/${encodeURIComponent(cfg.g)}/raw/state.enc.json?t=${Date.now()}`, {cache:'no-store'});
   if(!res.ok) throw new Error(`CDN HTTP ${res.status}`);
   return await res.json();
 }
-
 async function fetchStatus(forceApi=false){
-  if(!activeCfg){
-    updateHeartbeatUI();
-    openConfigModal();
-    return;
-  }
+  if(!activeCfg){ updateHeartbeatUI(); openConfigModal(); return; }
   const useApiNow = (forceApi || pollTick === 0 || (pollTick % 4 === 0)) && Date.now() >= apiBackoffUntil;
   pollTick += 1;
-
-  let env = null;
-  let src = 'CDN';
+  let env = null, src = 'CDN';
   try{
     if(useApiNow){
-      try{
-        env = await fetchFromApi(activeCfg);
-        src = 'API';
-      }catch(_){
-        env = await fetchFromCdn(activeCfg);
-        src = 'CDN';
-      }
+      try{ env = await fetchFromApi(activeCfg); src = 'API'; }
+      catch(_){ env = await fetchFromCdn(activeCfg); src = 'CDN'; }
     }else{
-      try{
-        env = await fetchFromCdn(activeCfg);
-        src = 'CDN';
-      }catch(_){
-        if(Date.now() >= apiBackoffUntil){
-          env = await fetchFromApi(activeCfg);
-          src = 'API';
-        }else{
-          throw new Error('Gist 엔드포인트 응답 없음');
-        }
+      try{ env = await fetchFromCdn(activeCfg); src = 'CDN'; }
+      catch(_){
+        if(Date.now() >= apiBackoffUntil){ env = await fetchFromApi(activeCfg); src = 'API'; }
+        else throw new Error('Gist 응답 없음');
       }
     }
-
     const payload = await decryptEnvelope(env, activeCfg.k);
     const ep = Number(((payload.snapshot || {}).collected_at_epoch) || 0);
     showError('');
@@ -589,11 +1720,10 @@ async function fetchStatus(forceApi=false){
       if(ep > 0) latestEpochSeen = ep;
       renderPayload(payload, src);
     }else{
-      el('secTxt').textContent = `AES-256-GCM · ${src} (최신본 유지)`;
-      updateHeartbeatUI();
+      updateHeartbeatUI(src);
     }
   }catch(e){
-    showError(`수신/복호화 오류: ${e.message || e}`);
+    showError(`수신 오류: ${e.message || e}`);
     updateHeartbeatUI();
   }
 }
@@ -605,63 +1735,31 @@ function openConfigModal(){
   el('cfgK').value = activeCfg ? activeCfg.k : '';
   el('cfgModal').style.display = 'flex';
 }
-
-function closeConfigModal(){
-  el('cfgModal').style.display = 'none';
-}
-
+function closeConfigModal(){ el('cfgModal').style.display = 'none'; }
 el('cfgPaste').addEventListener('input', () => {
   const parsed = parseHashString(el('cfgPaste').value);
-  if(parsed){
-    el('cfgU').value = parsed.u;
-    el('cfgG').value = parsed.g;
-    el('cfgK').value = parsed.k;
-  }
+  if(parsed){ el('cfgU').value = parsed.u; el('cfgG').value = parsed.g; el('cfgK').value = parsed.k; }
 });
-
 function saveConfigFromModal(){
-  const u = el('cfgU').value.trim();
-  const g = el('cfgG').value.trim();
-  const k = el('cfgK').value.trim();
-  if(!u || !g || !k){
-    showError('사용자(u), Gist ID(g), 복호화 키(k)를 모두 입력하세요.');
-    return;
-  }
-  activeCfg = {u, g, k};
-  cryptoKeyPromise = null;
-  latestEpochSeen = 0;
-  lastPayload = null;
-  pollTick = 0;
+  const u = el('cfgU').value.trim(), g = el('cfgG').value.trim(), k = el('cfgK').value.trim();
+  if(!u || !g || !k){ showError('u, g, k 값을 모두 입력하세요.'); return; }
+  activeCfg = {u, g, k}; cryptoKeyPromise = null; latestEpochSeen = 0; lastPayload = null; pollTick = 0;
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(activeCfg)); }catch(_){}
   history.replaceState(null, '', `#u=${encodeURIComponent(u)}&g=${encodeURIComponent(g)}&k=${encodeURIComponent(k)}`);
-  closeConfigModal();
-  fetchStatus(true);
+  closeConfigModal(); fetchStatus(true);
 }
-
 function clearSavedCfg(){
   try{ localStorage.removeItem(STORAGE_KEY); }catch(_){}
-  activeCfg = null;
-  cryptoKeyPromise = null;
-  latestEpochSeen = 0;
-  lastPayload = null;
+  activeCfg = null; cryptoKeyPromise = null; latestEpochSeen = 0; lastPayload = null;
   history.replaceState(null, '', window.location.pathname);
-  closeConfigModal();
-  updateHeartbeatUI();
-  el('hwMeta').textContent = '연결 설정이 초기화되었습니다.';
+  closeConfigModal(); updateHeartbeatUI(); el('hdrCollected').textContent = '연결 설정 초기화됨';
 }
-
-el('campFilter').addEventListener('change', ()=>{ if(lastPayload) renderPayload(lastPayload, 'LOCAL_VIEW'); });
-el('sortMetric').addEventListener('change', ()=>{ if(lastPayload) renderPayload(lastPayload, 'LOCAL_VIEW'); });
 
 activeCfg = loadConfig();
 updateHeartbeatUI();
-if(activeCfg){
-  fetchStatus(true);
-}else{
-  openConfigModal();
-}
+if(activeCfg) fetchStatus(true); else openConfigModal();
 setInterval(() => fetchStatus(false), 30000);
-setInterval(updateHeartbeatUI, 1000);
+setInterval(() => updateHeartbeatUI(), 1000);
 </script>
 </body>
 </html>
