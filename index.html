@@ -962,6 +962,7 @@ let recFilter = 'ALL';
 let recExpanded = false;
 let recVisibleItems = [];
 let nameMode = localStorage.getItem('rsw_name_mode_v1') || 'recipe';
+let modelCatalog = {};
 
 let gpuChartStates = {};
 let zfChartState = null;
@@ -1029,9 +1030,17 @@ function fallbackTaxon(rawId){
     one_line_ko: s,
   };
 }
+function resolveTaxon(rawId, taxon){
+  if(taxon && taxon.short_label) return taxon;
+  const k = String(rawId || '');
+  if(k && modelCatalog[k] && modelCatalog[k].short_label) return modelCatalog[k];
+  const base = k.replace(/_s\d+$/, '');
+  if(base && modelCatalog[base] && modelCatalog[base].short_label) return modelCatalog[base];
+  return fallbackTaxon(rawId);
+}
 function fmtModelCell(rawId, taxon, opts){
   const o = opts || {};
-  const t = (taxon && taxon.short_label) ? taxon : fallbackTaxon(rawId);
+  const t = resolveTaxon(rawId, taxon);
   const codeStr = String(t.code || rawId || '');
   const titleTip = `${t.display_name || t.short_label}\n${t.one_line_ko || ''}\n내부 코드: ${codeStr}`;
   const showCode = nameMode === 'both' && codeStr && codeStr !== t.short_label;
@@ -1248,8 +1257,10 @@ function renderGpus(ws, hist){
 function renderKpis(s){
   const tm=s.trimodal_3f||{}, pde=s.pde_control_group||{};
   const fn1Best=(tm.fn1_rows||[])[0]||{}, fn2Best=(tm.fn2_rows||[])[0]||{};
-  const fn1Name = (fn1Best.taxon&&fn1Best.taxon.short_label) || fn1Best.label || '-';
-  const fn2Name = (fn2Best.taxon&&fn2Best.taxon.short_label) || fn2Best.label || '-';
+  const fn1Tx = resolveTaxon(fn1Best.arm||fn1Best.label, fn1Best.taxon);
+  const fn2Tx = resolveTaxon(fn2Best.arm||fn2Best.label, fn2Best.taxon);
+  const fn1Name = fn1Tx.short_label || fn1Best.label || '-';
+  const fn2Name = fn2Tx.short_label || fn2Best.label || '-';
   const v35C=(tm.fn1_rows||[]).find(r=>String(r.arm||r.label||'').includes('V35_C')||String(r.label||'').includes('V3.5_C'));
   const femRef=(pde.solvers||[]).find(x=>x.key==='FEM_2D_VIPower_smooth')||{};
   const extEns=(pde.solvers||[]).find(x=>x.key==='d_cfd_ens')||{};
@@ -1358,7 +1369,7 @@ function renderOpsAndSystem(s){
   el('fnQuickGrid').innerHTML = `
     <div class="fn-mini" style="border-left:3px solid var(--run)">
       <div class="fn-mini-h"><span>Fn1 · 현장 즉시 너겟 예측 (V·I → 너겟)</span><span class="tag run">${esc(fn1B.status==='best'?'기준 1위':'측정')}</span></div>
-      <div class="fn-mini-v">${fmt(fn1B.k0_mae,4)} mm <span class="meta">K=0 MAE · ${esc((fn1B.taxon&&fn1B.taxon.short_label)||fn1B.label||'-')}</span></div>
+      <div class="fn-mini-v">${fmt(fn1B.k0_mae,4)} mm <span class="meta">K=0 MAE · ${esc(resolveTaxon(fn1B.arm||fn1B.label, fn1B.taxon).short_label||fn1B.label||'-')}</span></div>
       <div class="fn-mini-m">FEM 대비 <span class="good">-${fn1B.improv_vs_fem_pct??'-'}%</span> · CFD 대비 <span class="good">-${fn1B.improv_vs_cfd_pct??'-'}%</span> · TwoStage 대비 <span class="good">-${fn1B.improv_vs_ts_pct??'-'}%</span></div>
     </div>
     <div class="fn-mini" style="border-left:3px solid var(--cyan)">
@@ -1456,7 +1467,7 @@ function renderRecentUnits(s){
 function toggleRecExpand(){ recExpanded=!recExpanded; if(lastPayload&&lastPayload.snapshot) renderRecentUnits(lastPayload.snapshot); }
 function openUnitDrawer(idx){
   const r=recVisibleItems[idx]; if(!r) return;
-  const tx = (r.taxon && r.taxon.short_label) ? r.taxon : fallbackTaxon(r.arm);
+  const tx = resolveTaxon(r.arm, r.taxon);
   el('drSub').textContent=`${fmtCamp(r.campaign)} · ${r.wave||'-'} · ${r.panel} (seed ${r.seed})`; el('drTitle').textContent=tx.short_label||r.arm||'-';
   const vramGib=r.peak_vram_mb!=null?(Number(r.peak_vram_mb)/1024).toFixed(2)+' GiB':'-';
   const rows=[
@@ -1675,7 +1686,7 @@ function renderCfdCurveCanvas(pde, strat, metric, hoverI=null){
 function renderCfdLatCanvas(pde, metric, hoverIdx=null){
   const canvas=el('cfdLatCanvas'); if(!canvas||!canvas.offsetParent) return;
   const pts=(pde.solvers||[]).filter(sv=>sv.ms_per_weld!=null&&(metric==='rmse'?sv.k0_rmse:sv.k0_mae)!=null).map(sv=>({
-    label:(sv.taxon&&sv.taxon.short_code)||sv.label.split(' (')[0], ms:Number(sv.ms_per_weld), err:Number(metric==='rmse'?sv.k0_rmse:sv.k0_mae),
+    label:resolveTaxon(sv.key, sv.taxon).short_code||sv.label.split(' (')[0], ms:Number(sv.ms_per_weld), err:Number(metric==='rmse'?sv.k0_rmse:sv.k0_mae),
     color:sv.is_ref?'#34D399':(String(sv.group).includes('외부')?'#F59E0B':'#3B82F6'),
   }));
   if(pde.q15_smoke_ms) pts.push({label:'[V4.0·E] 엣지Q15(스모크)', ms:Number(pde.q15_smoke_ms), err:0.35, color:'#38BDF8'});
@@ -1833,6 +1844,7 @@ function renderPayload(data, sourceLabel){
   const ws=s.workstation||{};
   el('hdrCollected').textContent=`최종 수집 ${s.collected_at_kst||'-'}`;
   el('hdrSpec').title=`${ws.cpu||''} · ${ws.ram||''}`;
+  modelCatalog = s.model_catalog || {};
   renderNomGuide(s.nomenclature_guide);
   renderRoadmap(s);
   renderGpus(ws,data.history||[]);
