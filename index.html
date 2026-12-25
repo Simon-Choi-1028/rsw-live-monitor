@@ -376,6 +376,62 @@ details.nom-guide summary:hover{color:var(--txt);background:rgba(129,140,248,0.1
 .m-chip.enc{background:rgba(129,140,248,0.09);color:#A5B4FC;border-color:rgba(129,140,248,0.24)}
 .m-chip.mix{background:rgba(16,185,129,0.09);color:#6EE7B7;border-color:rgba(16,185,129,0.24)}
 .nom-pill{font-size:10.5px;color:var(--indigo);background:var(--indigo-dim);border:1px solid rgba(129,140,248,0.32);border-radius:5px;padding:1px 7px}
+
+/* Five-team live strip and debate ledger */
+#fiveTeamLiveBanner{padding:13px 16px}
+#fiveTeamLiveBanner .card-h{margin-bottom:10px}
+.ft-grid,.ft-doctrine{display:grid;gap:9px;grid-template-columns:repeat(5,minmax(0,1fr))}
+.ft-doctrine{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ft-team,.ft-brief{
+  --accent:var(--txt2);min-width:0;background:var(--surf2);color:var(--txt);border:1px solid var(--line2);
+  border-top:3px solid var(--accent);border-radius:9px;padding:11px;text-align:left;
+  display:flex;flex-direction:column;gap:8px;font-size:12px;line-height:1.5;overflow-wrap:anywhere;word-break:keep-all;
+}
+.ft-team.bad{--accent:var(--bad-txt)}
+.ft-team.warn{--accent:var(--warn-txt)}
+.ft-team.rose{--accent:#FB8EB1}
+.ft-team.run{--accent:var(--run-txt)}
+.ft-team.indigo{--accent:#A5B4FC}
+button.ft-team:hover{border-color:var(--accent);background:var(--surf3)}
+.ft-team strong{font-size:13px}
+.ft-team .tag,.ft-brief .tag{max-width:100%;white-space:normal;overflow-wrap:anywhere;background:var(--surf)}
+.ft-team .ft-state{color:var(--accent);padding:2px 6px}
+.ft-state i{height:7px;width:7px;border-radius:50%;background:currentColor;animation:ftPulse 1.9s ease-out infinite}
+@keyframes ftPulse{0%,100%{box-shadow:0 0 0 0 currentColor}60%{box-shadow:0 0 0 4px transparent}}
+@media(prefers-reduced-motion:reduce){.ft-state i{animation:none}}
+.ft-row,.ft-top{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
+.ft-top{justify-content:space-between}
+.ft-summary{color:var(--txt2);font-weight:400;line-height:1.65}
+#ftStripGrid .ft-summary{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;margin-top:auto}
+#ftHeadlineBar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;margin-top:10px;
+  font-size:12px;color:var(--txt2);overflow-wrap:anywhere}
+#ftHeadlineBar strong{color:var(--txt)}
+#ftHeadlineBar span{grid-column:1/-1}
+#ftTally{white-space:normal;line-height:1.6;font-variant-numeric:tabular-nums}
+#ftResolution{font-variant-numeric:tabular-nums;color:var(--ok-txt);font-size:12px}
+#ftResolution progress{width:78px;vertical-align:middle;accent-color:var(--ok);margin-right:6px}
+#ftFullCards .ft-summary{border-top:1px solid var(--line2);padding-top:8px}
+.ft-question{font-weight:600;color:var(--accent)}
+.ft-brief{border-top-width:1px}
+.ft-brief ul{margin:0;padding-left:18px}
+.ft-brief li+li{margin-top:5px}
+#ftLedgerBody td:nth-child(4){white-space:normal;min-width:180px;overflow-wrap:anywhere}
+.ft-link{font:600 12px ui-monospace,Consolas,monospace;color:var(--cyan);border:none;background:none;padding:4px}
+.ft-link:hover{text-decoration:underline}
+#ftChronicleList{margin:0;padding:0;list-style:none}
+#ftChronicleList li{position:relative;padding:0 0 16px 18px;margin-left:5px;border-left:1px solid var(--line2);overflow-wrap:anywhere}
+#ftChronicleList li:last-child{padding-bottom:0}
+#ftChronicleList li:before{content:"";position:absolute;top:6px;left:-5px;width:9px;height:9px;border-radius:50%;background:var(--indigo)}
+#ftChronicleList p{margin:5px 0 0;color:var(--txt2)}
+.ft-detail{padding:11px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere;white-space:pre-wrap}
+.ft-detail strong{display:block;color:var(--txt2);font-size:12px;margin-bottom:5px}
+@media(max-width:1180px){.ft-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){
+  .ft-grid,.ft-doctrine,#ftHeadlineBar{grid-template-columns:minmax(0,1fr)}
+  #ftHeadlineBar time{order:1}
+  #fiveTeamLiveBanner{padding:12px}
+  #ftStripGrid .ft-team{padding:8px 10px;gap:4px}
+}
 </style>
 </head>
 <body>
@@ -418,8 +474,23 @@ details.nom-guide summary:hover{color:var(--txt);background:rgba(129,140,248,0.1
     <button class="tab-btn" data-tab="zerofew">Zero-Shot · Few-Shot 전이</button>
     <button class="tab-btn" data-tab="leader">전체 모델 순위표</button>
     <button class="tab-btn" data-tab="lit">문헌 스카우트</button>
+    <button class="tab-btn" data-tab="redteam">5팀 공방 · Self-Defense</button>
     <button class="tab-btn" data-tab="all">전체 보기</button>
   </nav>
+
+  <section class="card" id="fiveTeamLiveBanner" aria-labelledby="ftBannerTitle">
+    <div class="card-h">
+      <div class="controls">
+        <h2 id="ftBannerTitle">5팀 상시 적대적 검증 · Self-Defense</h2>
+        <span class="tag indigo" id="ftPhase">상태 수신 대기</span>
+        <span class="tag" id="ftTally">안건 집계 대기</span>
+        <span id="ftResolution"></span>
+      </div>
+      <button class="btn-subtle" onclick="applyTab('redteam')">상세 공방 · 원장 →</button>
+    </div>
+    <div class="ft-grid" id="ftStripGrid"></div>
+    <div id="ftHeadlineBar" role="status">5팀 스냅샷을 기다리고 있습니다.</div>
+  </section>
 
   <!-- Collapsible 4-Slot Intuitive Model Naming Guide -->
   <details class="nom-guide" id="nomGuideFold">
@@ -908,6 +979,40 @@ details.nom-guide summary:hover{color:var(--txt);background:rgba(129,140,248,0.1
           <tbody id="litBody"></tbody>
         </table>
       </div>
+    </div>
+  </section>
+  <section class="tab-pane" data-pane="redteam">
+    <div class="card">
+      <div class="card-h"><h2>5팀 공방 · 역할과 핵심 질문</h2><span class="meta" id="ftActivity"></span></div>
+      <div class="ft-grid" id="ftFullCards"></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>퍼플팀 교리</h2><span class="meta" id="ftBriefStatus"></span></div>
+      <div class="ft-doctrine" id="ftDoctrine"></div>
+    </div>
+    <div class="card">
+      <div class="card-h">
+        <h2>공방 원장</h2>
+        <div class="controls">
+          <label>도메인 <select id="ftDomainFilter">
+            <option value="">전체</option><option>연산효율성</option><option>실험효용성</option><option>학술기여도</option>
+          </select></label>
+          <label>상태 <select id="ftStatusFilter">
+            <option value="">전체</option><option>REMEDIATED</option><option>DEFENDED</option><option>SCOPE_RESTRICTED</option><option>OPEN</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="tbl-cap" id="ftLedgerCount" role="status"></div>
+      <div class="tbl-wrap">
+        <table aria-label="공방 안건과 처리 상태">
+          <thead><tr><th>안건 ID</th><th>도메인</th><th>등급</th><th>공격 요지</th><th>상태</th><th>갱신 시각</th></tr></thead>
+          <tbody id="ftLedgerBody"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h2>토론 연대기</h2><span class="meta">최신순 · 최대 16건</span></div>
+      <ol id="ftChronicleList"></ol>
     </div>
   </section>
 </div>
@@ -1494,7 +1599,14 @@ function openUnitDrawer(idx){
   el('drBody').innerHTML=rows.map(([k,v])=>`<div class="kv-row"><span class="k">${esc(k)}</span><span class="v">${esc(v)}</span></div>`).join('');
   el('unitDrawerBg').classList.add('open');
 }
-function closeUnitDrawer(){ el('unitDrawerBg').classList.remove('open'); }
+function closeUnitDrawer(){
+  el('unitDrawerBg').classList.remove('open');
+  if(ftFocus){
+    el('unitDrawer').setAttribute('aria-label','학습 단위 상세');
+    (ftFocus.isConnected?ftFocus:el('ftStatusFilter')).focus();
+    ftFocus=null;
+  }
+}
 document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeUnitDrawer(); });
 
 /* Tab 2: UniRSW-3F */
@@ -1838,6 +1950,102 @@ function redrawAllCanvases(){
 }
 window.addEventListener('resize', redrawAllCanvases);
 
+const ftSections = [
+  ['defended_core','방어 성공 핵심 명제','ok'],
+  ['remediated_items','즉시 보완 완료 내역','cyan'],
+  ['restricted_hypotheses','격리·축소된 가설','warn']
+];
+let ftData = {}, ftRows = [], ftFocus = null, ftLastRender = null;
+function ftCard(team, compact){
+  const tone=['bad','warn','rose','run','indigo'].includes(team.tone)?team.tone:'';
+  const running=team.state==='running';
+  const activity=team.id==='blue_defense'?'보완 중':team.id==='purple_scribe'?'기록 중':'심문 중';
+  const state=running?activity:team.state==='completed'?'완료':team.state==='standing_by'?'대기':'확인 대기';
+  const head=`<span class="ft-top"><strong>${esc(team.name)}</strong>
+    <span class="tag ft-state">${running?'<i aria-hidden="true"></i>':''}${esc(state)}</span></span>`;
+  const badges=`<span class="ft-row"><span class="tag">${esc(team.engine||'엔진 미지정')}</span>
+    ${team.active_job_id?`<span class="tag cyan">JOB · ${esc(team.active_job_id)}</span>`:''}</span>`;
+  const summary=`<span class="ft-summary">${esc(team.summary_ko||'요약 대기')}</span>`;
+  if(compact) return `<button type="button" class="ft-team ${tone}" title="${esc(team.summary_ko)}"
+    onclick="applyTab('redteam')">${head}${badges}${summary}</button>`;
+  return `<article class="ft-team ${tone}">${head}${badges}
+    <span class="ft-summary">${esc(team.role)}</span>
+    <span class="ft-question">${esc(team.question)}</span>${summary}</article>`;
+}
+
+function renderFiveTeamUI(s){
+  // Preserve keyboard focus and the pulse animation during unchanged polls.
+  const next=s?.five_team_governance||{};
+  const signature=JSON.stringify(next);
+  if(signature===ftLastRender) return;
+  ftData=next;
+  const g=ftData, teams=Array.isArray(g.teams)?g.teams.filter(Boolean):[];
+  const tally=g.tally||{}, total=Number(tally.total)||0;
+  const resolved=['defended','remediated','scope_restricted'].reduce((n,k)=>n+(Number(tally[k])||0),0);
+  const pct=total?Math.min(100,Math.max(0,Math.round(resolved*100/total))):0;
+  const phase=g.phase==='red_interrogation'?'레드팀 심문':g.phase||'단계 대기';
+  el('ftPhase').textContent=g.round_id!=null?`Round ${g.round_id} · ${phase}`:'상태 수신 대기';
+  el('ftTally').textContent=g.tally?`안건 ${total} · 방어 ${tally.defended??0} · 보완 ${tally.remediated??0} · 축소 ${tally.scope_restricted??0} · 심문중 ${tally.open??0}`:'안건 집계 대기';
+  el('ftResolution').innerHTML=total?`<progress value="${esc(pct)}" max="100" aria-label="안건 처리율"></progress>처리 ${esc(pct)}%`:'';
+  el('ftStripGrid').innerHTML=teams.map(t=>ftCard(t,true)).join('');
+  el('ftFullCards').innerHTML=teams.map(t=>ftCard(t,false)).join('')||'<span class="meta">팀별 상태 수신 대기</span>';
+  el('ftActivity').textContent=teams.length?`진행 중 ${teams.filter(t=>t.state==='running').length}팀 · 완료 ${teams.filter(t=>t.state==='completed').length}팀 · 대기 ${teams.filter(t=>t.state==='standing_by').length}팀`:'';
+  const headline=`<strong>${esc(g.headline_ko||'이 스냅샷에는 5팀 소식이 없습니다.')}</strong>
+    <time class="meta">${esc(g.updated_at_kst)}</time><span>${esc(g.latest_exchange_ko)}</span>`;
+  el('ftHeadlineBar').innerHTML=headline;
+  el('ftBriefStatus').textContent=g.doctrine_brief_present?'교리 브리프 발행':'교리 브리프 미수신';
+  el('ftDoctrine').innerHTML=ftSections.map(([key,title,tone])=>{
+    const lines=g.doctrine?.[key];
+    const empty=g.doctrine_brief_present?'요약된 항목이 없습니다.':'브리프 발행 대기 중입니다.';
+    return `<article class="ft-brief"><div><span class="tag ${tone}">${esc(title)}</span></div>
+      ${Array.isArray(lines)&&lines.length?`<ul>${lines.map(v=>`<li>${esc(v)}</li>`).join('')}</ul>`:`<span class="ft-summary">${esc(empty)}</span>`}</article>`;
+  }).join('');
+  renderFtLedger();
+  const events=Array.isArray(g.chronicle)?g.chronicle.slice(0,16):[];
+  el('ftChronicleList').innerHTML=events.filter(Boolean).map(e=>{
+    const actor=teams.find(t=>t.id===e.actor)?.name||e.actor;
+    return `<li><div class="controls"><strong>${esc(e.event)}</strong><span class="tag">${esc(actor)}</span>
+      <span class="meta">Round ${esc(e.round_id)} · ${esc(e.ts_kst)}</span></div><p>${esc(e.summary_ko)}</p></li>`;
+  }).join('')||'<li class="meta">아직 수신한 토론 기록이 없습니다.</li>';
+  ftLastRender=signature;
+}
+
+function renderFtLedger(){
+  const domain=el('ftDomainFilter').value, status=el('ftStatusFilter').value;
+  const items=Array.isArray(ftData.register)?ftData.register:[];
+  ftRows=items.filter(r=>r&&(!domain||r.domain===domain)&&(!status||r.status===status));
+  const note=ftData.truncated?' · 전송 용량에 맞춰 일부 기록을 줄였습니다.':'';
+  el('ftLedgerCount').textContent=`${ftRows.length}건 표시 / 전체 ${ftData.tally?.total??items.length}건 · 행을 선택하면 공격·반박·보완 근거를 볼 수 있습니다.${note}`;
+  const empty=ftData.register_present?'조건에 맞는 안건이 없습니다.':'원장 수신 대기 중입니다.';
+  el('ftLedgerBody').innerHTML=ftRows.map((r,i)=>{
+    const sev=r.severity==='CRITICAL'?'bad':r.severity==='HIGH'?'warn':'arch';
+    const tone=r.status==='OPEN'?'warn':r.status==='SCOPE_RESTRICTED'?'indigo':'ok';
+    return `<tr class="clickable" data-ft-index="${i}"><td><button class="ft-link" aria-haspopup="dialog">${esc(r.id)}</button></td>
+      <td>${esc(r.domain)}</td><td><span class="tag ${sev}">${esc(r.severity)}</span></td>
+      <td>${esc(r.title)}</td><td><span class="tag ${tone}">${esc(r.status)}</span></td><td class="meta">${esc(r.updated_at_kst)}</td></tr>`;
+  }).join('')||`<tr><td colspan="6" class="meta">${esc(empty)}</td></tr>`;
+}
+
+function openFtDrawer(row){
+  const r=ftRows[Number(row.dataset.ftIndex)];
+  if(!r) return;
+  ftFocus=row.querySelector('button');
+  el('drTitle').textContent=r.title||r.id;
+  el('drSub').textContent=`${r.id} · ${r.domain} · ${r.severity} · ${r.status}`;
+  const fields=[['공격',r.attack_ko],['Blue 반박·검증',r.defense_ko],['보완 전/후 근거',r.remediation_ko],
+    ['참조',r.evidence_ref],['갱신 시각',r.updated_at_kst]];
+  el('drBody').innerHTML=fields.map(([k,v])=>`<div class="ft-detail"><strong>${esc(k)}</strong>${esc(v||'원문 인계 대기')}</div>`).join('');
+  el('unitDrawer').setAttribute('aria-label','공방 안건 상세');
+  el('unitDrawerBg').classList.add('open');
+  el('unitDrawer').scrollTop=0;
+  el('unitDrawer').querySelector('button').focus();
+}
+el('ftLedgerBody').addEventListener('click',event=>{
+  const row=event.target.closest('tr[data-ft-index]');
+  if(row) openFtDrawer(row);
+});
+['ftDomainFilter','ftStatusFilter'].forEach(id=>el(id).addEventListener('change',renderFtLedger));
+
 function renderPayload(data, sourceLabel){
   lastPayload=data;
   const s=data.snapshot; if(!s){ el('hdrCollected').textContent='스냅샷 대기 중...'; return; }
@@ -1845,6 +2053,7 @@ function renderPayload(data, sourceLabel){
   el('hdrCollected').textContent=`최종 수집 ${s.collected_at_kst||'-'}`;
   el('hdrSpec').title=`${ws.cpu||''} · ${ws.ram||''}`;
   modelCatalog = s.model_catalog || {};
+  renderFiveTeamUI(s);
   renderNomGuide(s.nomenclature_guide);
   renderRoadmap(s);
   renderGpus(ws,data.history||[]);
