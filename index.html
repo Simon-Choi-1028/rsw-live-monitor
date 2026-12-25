@@ -698,7 +698,7 @@ button.ft-team:hover{border-color:var(--accent);background:var(--surf3)}
         <div class="af-col">
           <div class="af-node out1">
             <div class="af-title" style="color:var(--run-txt)">기능 1 · Fn1 현장 너겟 예측</div>
-            <div class="af-sub">V-I → 너겟 직경 (mm) + LOSPO CQR 90% 구간</div>
+            <div class="af-sub">V-I → 너겟 직경 (mm) + LOSPO CQR 명목 90% (실측 미달: W0011 59–65%, 주의)</div>
           </div>
           <div class="af-node out2">
             <div class="af-title" style="color:var(--cyan)">기능 2 · Fn2 현장 프로파일 예측</div>
@@ -768,7 +768,7 @@ button.ft-team:hover{border-color:var(--accent);background:var(--surf3)}
         </div>
       </div>
       <div class="card" style="margin-bottom:0">
-        <div class="card-h"><h2>UniRSW-3F 세대별 진화 (V3.6 → V4.0)</h2><span class="tag ok">Q15 CPU 0.83 ms 스모크</span></div>
+        <div class="card-h"><h2>UniRSW-3F 세대별 진화 (V3.6 → V4.0)</h2><span class="tag ok">Q15 CPU 0.83 ms 스모크 (PLC 미검증)</span></div>
         <div class="tbl-wrap" style="max-height:320px">
           <table>
             <thead>
@@ -1377,7 +1377,7 @@ function renderKpis(s){
   const extEns=(pde.solvers||[]).find(x=>x.key==='d_cfd_ens')||{};
   const su2=(pde.solvers||[]).find(x=>x.key==='Stanford_SU2_v860_FVM_CFD')||{};
   const fn1ImpFem=femRef.pidon_improv_mae_pct, fn1ImpExt=extEns.pidon_improv_mae_pct;
-  const maxSpd = su2.speedup_vs_q15 || su2.speedup_vs_v34b || 2098;
+  const maxSpd = su2.speedup_vs_q15 ?? su2.speedup_vs_v34b ?? null;
   const fn2CenImp = fn2Best.improv_vs_fem_cen_pct, fn2MapImp = fn2Best.improv_vs_fem_map_pct;
 
   const calBase=pde.calibrated_control_baselines||{};
@@ -1398,13 +1398,13 @@ function renderKpis(s){
     <div class="kpi fn3">
       <div class="kpi-r1"><span>[기능 3] QC 스캔 단독 너겟</span><span class="tag indigo">스캔 → 너겟</span></div>
       <div class="kpi-r2"><span class="kpi-val">${tm.best_fn3a_mae!=null?fmt(tm.best_fn3a_mae,4)+' mm':'-'}</span><span class="unit-pill">Fn3a 기준선</span></div>
-      <div class="kpi-r3" style="color:var(--indigo)">${tm.live_3f_units>0?`UniRSW-3F 실측 ${tm.live_3f_units}단위`:'V3.6 자동 인계 대기 (기준선 확보)'}</div>
+      <div class="kpi-r3" style="color:var(--indigo)">${tm.live_3f_units>0?`UniRSW-3F 실측 ${tm.live_3f_units}단위`:'UniRSW-3F 집계 대기 (기준선 확보)'}</div>
       <div class="kpi-r4">Fn3b(스캔+판재) ${fmt(tm.best_fn3b_mae,4)} mm · V·I 차단 하드 방화벽</div>
     </div>
     <div class="kpi cfd">
       <div class="kpi-r1"><span>FEM · 오픈소스 CFD 대조군</span><span class="tag ok">${pde.total_engine_count||8}종 완주</span></div>
-      <div class="kpi-r2"><span class="kpi-val">최대 ${Number(maxSpd).toLocaleString()}×</span><span class="unit-pill">추론 가속</span></div>
-      <div class="kpi-r3" style="color:var(--ok-txt)">PIDoN ~${pde.ref_ms||3.2} ms (Q15 ${pde.q15_smoke_ms||0.83} ms) vs 34–6,716 ms</div>
+      <div class="kpi-r2"><span class="kpi-val">${maxSpd!=null?`최대 ${Number(maxSpd).toLocaleString()}×`:'-'}</span><span class="unit-pill">추론 가속</span></div>
+      <div class="kpi-r3" style="color:var(--ok-txt)">PIDoN ~${pde.ref_ms||3.2} ms (Q15 ${pde.q15_smoke_ms||0.83} ms CPU 스모크, PLC 미검증) vs 34–6,716 ms</div>
       <div class="kpi-r4">내부 2종 + 무료 외부 6종(FiPy·skfem·PhiFlow·lbmpy·SU2·ccx)</div>
     </div>
   `;
@@ -1415,7 +1415,7 @@ function renderActiveWaveMatrix(s){
   const camps = s.campaigns || {};
   const wv = camps[effWk] || camps.wave_v35 || {};
   const niceNames = {
-    wave_v40:'Wave V4.0 · 최종 통합 · Q15 엣지 (<1 ms)',
+    wave_v40:'Wave V4.0 · 최종 통합 · Q15 엣지 (0.83 ms CPU 스모크, PLC 미검증)',
     wave_v39:'Wave V3.9 · 무라벨 팁 마모 EMA · Exact-D4 스캔 · 메타 EB',
     wave_v38:'Wave V3.8 · 인과 TCN-200 · 극좌표 Fourier-Bessel',
     wave_v37:'Wave V3.7 · CFD 연성 · 3134K 기화상한 · LUPI-CFD',
@@ -1436,12 +1436,12 @@ function renderActiveWaveMatrix(s){
 
   el('awTierBars').innerHTML = [
     ['s42 첫 3판재', wv.s42_done||0, wv.s42_total||15, 'ok'],
-    ['P0 핵심 5시드', wv.p0_done||0, wv.p0_total||75, ''],
+    ['P0 5시드 (P1 별도·전체 큐 참조)', wv.p0_done||0, wv.p0_total||75, ''],
     ['전체 큐', wv.done||0, wv.total||225, 'mut'],
   ].map(([l,d,t,c])=>{ const pct=t?(100*d/t).toFixed(1):'0.0'; return `<div class="mrow"><span>${esc(l)}</span><span>${d} / ${t} (${pct}%)</span></div><div class="bar"><div class="fill ${c}" style="width:${Math.min(100,Number(pct))}%"></div></div>`; }).join('');
 
   const rateTxt = wv.rate_per_hr!=null ? `${Number(wv.rate_per_hr).toFixed(1)}건/시간` : '실행 대기/초기 측정 중';
-  const etaTxt = wv.p0_eta_hr!=null ? `P0 잔여 약 ${Number(wv.p0_eta_hr).toFixed(1)}시간` : (wv.total_eta_hr!=null ? `전체 잔여 약 ${Number(wv.total_eta_hr).toFixed(1)}시간` : (wv.done>=wv.total?'완료':'집계 대기'));
+  const etaTxt = wv.p0_eta_hr!=null ? `P0(5시드) 잔여 약 ${Number(wv.p0_eta_hr).toFixed(1)}시간 (P1 별도)` : (wv.total_eta_hr!=null ? `전체 잔여 약 ${Number(wv.total_eta_hr).toFixed(1)}시간` : (wv.done>=wv.total?'완료':'집계 대기'));
   el('awEtaBox').innerHTML = `처리 속도: <strong>${esc(rateTxt)}</strong><br>예상 잔여: <strong>${esc(etaTxt)}</strong>`;
 
   const wMap = wv.workers || {};
@@ -1481,7 +1481,7 @@ function renderOpsAndSystem(s){
   const fn1B=(tm.fn1_rows||[])[0]||{}, fn2B=(tm.fn2_rows||[])[0]||{};
   el('fnQuickGrid').innerHTML = `
     <div class="fn-mini" style="border-left:3px solid var(--run)">
-      <div class="fn-mini-h"><span>Fn1 · 현장 즉시 너겟 예측 (V·I → 너겟)</span><span class="tag run">${esc(fn1B.status==='best'?'기준 1위':'측정')}</span></div>
+      <div class="fn-mini-h"><span>Fn1 · 현장 즉시 너겟 예측 (V·I → 너겟)</span><span class="tag run">${esc(fn1B.status==='best'?'Batch500 기준':'측정')}</span></div>
       <div class="fn-mini-v">${fmt(fn1B.k0_mae,4)} mm <span class="meta">K=0 MAE${fn1B.single_weld_mae!=null?` · SingleWeld ${fmt(fn1B.single_weld_mae,4)}`:''} · ${esc(resolveTaxon(fn1B.arm||fn1B.label, fn1B.taxon).short_label||fn1B.label||'-')}</span></div>
       <div class="fn-mini-m">비보정 FEM -${fn1B.improv_vs_fem_pct??'-'}% · 비보정 CFD -${fn1B.improv_vs_cfd_pct??'-'}% · TwoStage -${fn1B.improv_vs_ts_pct??'-'}%</div>
     </div>
@@ -1491,9 +1491,9 @@ function renderOpsAndSystem(s){
       <div class="fn-mini-m">FEM 열기계 대비 중심 <span class="good">-${fn2B.improv_vs_fem_cen_pct??'-'}%</span> · 2D 맵 <span class="good">-${fn2B.improv_vs_fem_map_pct??'-'}%</span></div>
     </div>
     <div class="fn-mini" style="border-left:3px solid var(--indigo)">
-      <div class="fn-mini-h"><span>Fn3 · QC 스캔 단독 너겟 예측 (스캔 → 너겟)</span><span class="tag indigo">${tm.live_3f_units>0?'실측 집계':'V3.6 대기'}</span></div>
+      <div class="fn-mini-h"><span>Fn3 · QC 스캔 단독 너겟 예측 (스캔 → 너겟)</span><span class="tag indigo">${tm.live_3f_units>0?'실측 집계':'집계 대기'}</span></div>
       <div class="fn-mini-v">Fn3a ${fmt(tm.best_fn3a_mae,4)} / Fn3b ${fmt(tm.best_fn3b_mae,4)} mm</div>
-      <div class="fn-mini-m">순수 스캔 단독 · V·I 미사용 방화벽 · V3.6→V4.0 자동 학습 예정</div>
+      <div class="fn-mini-m">순수 스캔 단독 · V·I 미사용 방화벽 · UniRSW-3F 분리 평가 경로</div>
     </div>
   `;
   const cfdEns=(pde.solvers||[]).find(x=>x.key==='d_cfd_ens')||{};
@@ -1605,7 +1605,7 @@ function openUnitDrawer(idx){
     ['[Fn2] 반경 프로파일 MAE', r.profile_mae!=null?fmt(r.profile_mae,4)+' mm':'-'],
     ['[Fn3a] 순수 스캔 MAE', r.fn3_pure_mae!=null?fmt(r.fn3_pure_mae,4)+' mm':'-'],
     ['[Fn3b] 스캔+판재 MAE', r.fn3_stack_mae!=null?fmt(r.fn3_stack_mae,4)+' mm':'-'],
-    ['LOSPO CQR 90% 커버리지', r.lospo_cov!=null?(r.lospo_cov*100).toFixed(1)+'%':'-'],
+    ['LOSPO CQR 명목 90% 커버리지 (실측 미달 주의)', r.lospo_cov!=null?(r.lospo_cov*100).toFixed(1)+'%':'-'],
     ['에너지 보존 잔차 P95', r.energy_p95!=null?Number(r.energy_p95).toExponential(2):'-'],
     ['피크 VRAM', vramGib],
     ['학습 소요시간', fmtMin(r.seconds)],
@@ -1626,7 +1626,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeUnitDrawer()
 /* Tab 2: UniRSW-3F */
 function renderTrimodalTab(s){
   const tm=s.trimodal_3f||{};
-  el('tmStatusTag').textContent = tm.live_3f_units>0?`실측 ${tm.live_3f_units}단위 집계 · 하드 방화벽`:'하드 모달리티 방화벽 · V3.6 인계 대기';
+  el('tmStatusTag').textContent = tm.live_3f_units>0?`실측 ${tm.live_3f_units}단위 집계 · 하드 방화벽`:'하드 모달리티 방화벽 · UniRSW-3F 집계 대기';
   el('tmFirewallNote').textContent = tm.firewall_note || '';
   const pc=tm.panel_depth_corr||{W0002:0.268,W0015:0.733,W0011:0.767};
   el('tmCorrCap').textContent = `판재별 중심 압흔-너겟 직경 상관계수: W0002(2겹) r=${pc.W0002} · W0015(3겹) r=${pc.W0015} · W0011(4겹) r=${pc.W0011} (박판은 LUPI·적층 정보 필수)`;
@@ -1658,15 +1658,20 @@ function renderTrimodalTab(s){
 function renderTmBarCanvas(tm, hoverIdx=null){
   const canvas=el('tmBarCanvas'), leg=el('tmLegend'); if(!canvas) return;
   const fn1=tm.fn1_rows||[], fn2=tm.fn2_rows||[], fn3=tm.fn3_rows||[];
+  const fn1CtrlArms=new Set(['ThermoFV0','TwoStage_GBDT','FEM_2D_VIPower_smooth','CFD_2D_VIPower_smooth','d_cfd_ens']);
+  const fn2CtrlArms=new Set(['POD8_GBDT_VI','POD8_Ridge_VI','FEM_2D_ThermoMech']);
+  const fn1Top=fn1.find(r=>r.complete&&!fn1CtrlArms.has(r.arm))||fn1[0]||{};
+  const fn2Top=fn2.find(r=>r.complete&&!fn2CtrlArms.has(r.arm))||fn2[0]||{};
+  const shortBar=(s,n=24)=>{ const t=String(s||''); return t.length>n?t.slice(0,n-1)+'…':t; };
   const bars = [
-    {label:'Fn1 · [V3.4·B] 열전도(48)', val:(fn1.find(r=>r.arm==='V34_B_HybridGauge_SmoothL1_Dual'||String(r.label).includes('V3.4_B'))||{}).k0_mae, color:'#3B82F6', ref:'FEM 0.862 대비'},
-    {label:'Fn1 · [ML] 2단 잔차 GBDT', val:(fn1.find(r=>r.arm==='TwoStage_GBDT'||String(r.label).includes('TwoStage'))||{}).k0_mae, color:'#60A5FA', ref:'기준 ML'},
-    {label:'Fn1 · [내부FEM] V·I 전력', val:(fn1.find(r=>r.arm==='FEM_2D_VIPower_smooth'||String(r.label).includes('FEM 2D'))||{}).k0_mae, color:'#F59E0B', ref:'수치 대조군'},
-    {label:'Fn1 · [내부CFD] V·I 전력', val:(fn1.find(r=>r.arm==='CFD_2D_VIPower_smooth'||String(r.label).includes('CFD 2D'))||{}).k0_mae, color:'#F87171', ref:'수치 대조군'},
-    {label:'Fn2 · [V3.4·B] 표면분기', val:(fn2.find(r=>String(r.arm||'').includes('V34_B')||String(r.label).includes('V3.4_B'))||{}).center_mae, color:'#38BDF8', ref:'중심압흔 MAE'},
-    {label:'Fn2 · [내부FEM] 열기계', val:(fn2.find(r=>r.arm==='FEM_2D_ThermoMech'||String(r.label).includes('FEM 2D'))||{}).center_mae, color:'#FBBF24', ref:'중심압흔 MAE'},
-    {label:'Fn3a · 순수스캔 Ridge', val:(fn3.find(r=>String(r.route).includes('Fn3a'))||{}).k0_mae, color:'#818CF8', ref:'QC 기준선'},
-    {label:'Fn3b · 스캔+적층 Ridge', val:(fn3.find(r=>String(r.route).includes('Fn3b'))||{}).k0_mae, color:'#A78BFA', ref:'QC 기준선'},
+    {label:`Fn1 · ${shortBar((fn1Top.taxon&&fn1Top.taxon.short_code)||fn1Top.label||fn1Top.arm||'신경망',20)}`, val:fn1Top.k0_mae, color:'#3B82F6', ref:`${fn1Top.arm||'-'} (Batch500 K=0)`},
+    {label:'Fn1 · [ML] 2단 잔차 GBDT', val:(fn1.find(r=>r.arm==='TwoStage_GBDT')||{}).k0_mae, color:'#60A5FA', ref:'기준 ML (TwoStage_GBDT)'},
+    {label:'Fn1 · [내부FEM] V·I 전력', val:(fn1.find(r=>r.arm==='FEM_2D_VIPower_smooth')||{}).k0_mae, color:'#F59E0B', ref:'비보정 수치 대조군 (참고)'},
+    {label:'Fn1 · [내부CFD] V·I 전력', val:(fn1.find(r=>r.arm==='CFD_2D_VIPower_smooth')||{}).k0_mae, color:'#F87171', ref:'비보정 수치 대조군 (참고)'},
+    {label:`Fn2 · ${shortBar((fn2Top.taxon&&fn2Top.taxon.short_code)||fn2Top.label||fn2Top.arm||'표면분기',20)}`, val:fn2Top.center_mae, color:'#38BDF8', ref:`${fn2Top.arm||'-'} 중심압흔 MAE`},
+    {label:'Fn2 · [내부FEM] 열기계', val:(fn2.find(r=>r.arm==='FEM_2D_ThermoMech')||{}).center_mae, color:'#FBBF24', ref:'중심압흔 MAE (참고)'},
+    {label:'Fn3a · 순수스캔 Ridge', val:(fn3.find(r=>r.arm==='Ridge_PureScan')||{}).k0_mae, color:'#818CF8', ref:'QC 기준선 (Ridge_PureScan)'},
+    {label:'Fn3b · 스캔+적층 Ridge', val:(fn3.find(r=>r.arm==='Ridge_ScanStackup')||{}).k0_mae, color:'#A78BFA', ref:'QC 기준선 (Ridge_ScanStackup)'},
   ].filter(b=>b.val!=null);
   leg.innerHTML = `<span class="leg-item"><span class="dot" style="background:#3B82F6"></span>Fn1 현장 너겟</span><span class="leg-item"><span class="dot" style="background:#38BDF8"></span>Fn2 압흔 예측</span><span class="leg-item"><span class="dot" style="background:#818CF8"></span>Fn3 QC 스캔</span><span class="leg-item"><span class="dot" style="background:#F59E0B"></span>FEM/CFD 대조군</span>`;
   if(!canvas.offsetParent) return;
@@ -1976,8 +1981,8 @@ function renderZeroFewAndLeader(s){
   const maxF1=crows.length?Math.max(...crows.map(c=>c.macro_f1??-1)):-1;
   el('causalBody').innerHTML=crows.map((r,idx)=>`<tr><td class="rk ${idx===0?'rk1':''}">${idx+1}</td><td>${campTag(r.campaign)}</td><td>${fmtModelCell(r.arm, r.taxon, {chips:true})}</td><td>${verdictText(r.verdict)}</td><td class="num sec-t">${esc(r.folds)}</td><td class="num ${r.macro_f1===maxF1?'best':''}">${fmt(r.macro_f1,4)}</td><td class="num">${r.sep_recall!=null?(r.sep_recall*100).toFixed(1)+'%':'-'}</td><td class="num">${r.accuracy!=null?(r.accuracy*100).toFixed(1)+'%':'-'}</td><td class="num sec-t">${r.referral!=null?(r.referral*100).toFixed(1)+'%':'-'}</td></tr>`).join('');
 
-  const lit=s.literature||{}, litCyc=Number(lit.last_cycle||62), litTarget=Number(lit.total_target_cycle||110), litPct=Math.min(100,Math.max(0,Math.round(100*(litCyc-62)/Math.max(1,litTarget-62))));
-  const litTot=Number(lit.total_papers||1059), litUniq=Number(lit.deduplicated_unique_papers||litTot), litCore=Number(lit.core_adjacent_rsw_papers||560);
+  const lit=s.literature||{}, litCyc=Number(lit.last_cycle??0), litTarget=Number(lit.total_target_cycle??0), litPct=litTarget>62?Math.min(100,Math.max(0,Math.round(100*(litCyc-62)/Math.max(1,litTarget-62)))):0;
+  const litTot=Number(lit.total_papers??0), litUniq=Number(lit.deduplicated_unique_papers??litTot), litCore=Number(lit.core_adjacent_rsw_papers??0);
   el('litBadge').textContent=`원본 ${litTot.toLocaleString()}행 (+${lit.new_papers||0}) · 고유 ${litUniq.toLocaleString()}편 · 핵심/인접 ${litCore.toLocaleString()}편`; el('litTopic').textContent=lit.last_topic||'-'; el('litProgressTxt').textContent=`Cycle ${litCyc} / ${litTarget} (${litPct.toFixed(0)}%)`; el('litBar').style.width=`${litPct}%`;
   el('litBody').innerHTML=(lit.recent_papers||[]).map(p=>`<tr><td class="num sec-t">${esc(p.cycle)}</td><td class="num sec-t">${esc(p.year)}</td><td style="white-space:normal;max-width:560px">${esc(p.title)}</td><td class="sec-t">${esc(p.venue)}</td><td class="sec-t">${esc(p.doi_or_arxiv)}</td></tr>`).join('');
 }
