@@ -259,7 +259,7 @@ button[aria-pressed="true"]{border-color:var(--active);color:var(--light);backgr
   <div id="ledger"></div>
  </article>
  <article class="card">
-  <div class="between"><h2>최근 토론 기록</h2><button id="debateMore" onclick="moreDebate()">더 보기</button></div>
+  <div class="between"><h2>최근 토론 기록 <small id="debateTally"></small></h2><button id="debateMore" onclick="moreDebate()">더 보기</button></div>
   <div id="debate"></div>
  </article>
  <details class="box"><summary>완료된 선행 웨이브 아카이브 (V4.0 ~ Phase B)</summary><div class="scroll" id="archives"></div></details>
@@ -465,7 +465,7 @@ function renderProgress(){
  const progress=(label,x,y)=>meter(label,`${count(x)} / ${count(y)}　${pct(y&&have(x)?100*x/y:null)}`,y&&have(x)?100*x/y:null,x===y&&y?'good':'run');
  const eta=(h,x,y)=>y&&x>=y?'완료':have(h)?fmt(h*60,0)+'분':'—';
  const p=w.p0_total??w.core_p0_total;
- put('progress',progress('전체 진행',w.done,w.total)+progress('P0 초기 5시드',w.p0_done,p)+(have(w.p2_done)?progress(w.p2_frozen?'P2 30시드 (동결)':'P2 30시드',w.p2_done,w.p2_total||450):'')+
+ put('progress',progress('전체 진행',w.done,w.total)+progress('P0 초기 5시드',w.p0_done,p)+(have(w.p2_done)?progress(w.p2_frozen?'P2 30시드 (동결)':'P2 30시드',w.p2_done,w.p2_total||450):'')+(w.p2_frozen&&have(w.p3_done)?progress('P3 추가 15시드',w.p3_done,w.p3_total||225):'')+
  `<div class="stats"><div><small>처리 속도</small><b>${fmt(w.rate_per_hr,1)} 건/시간</b></div>
  <div><small>P0 ETA</small><b>${eta(w.p0_eta_hr,w.p0_done,p)}</b></div>
  <div><small>전체 ETA</small><b>${eta(w.total_eta_hr,w.done,w.total)}</b></div></div>`);
@@ -717,6 +717,7 @@ function renderLedger(){
 function moreDebate(){debateLimit=debateLimit>10?10:Infinity;renderDebate()}
 function renderDebate(){
  const a=(gov().chronicle||[]).slice().sort((x,y)=>String(y.ts_kst).localeCompare(String(x.ts_kst)));
+ const tot=gov().chronicle_total??a.length;txt('debateTally',tot?'('+count(tot)+'건)':'');
  el('debateMore').hidden=a.length<=10;txt('debateMore',debateLimit>10?'접기':'더 보기');
  put('debate',a.slice(0,debateLimit).map(r=>`<div class="record"><small>${esc(r.ts_kst)} · R${esc(r.round_id)} · ${esc(teamLabels[r.actor]||r.actor)}</small>
  <div>${esc(clean(r.event))}</div><p class="small">${esc(clean(r.summary_ko))}</p></div>`).join(''));
