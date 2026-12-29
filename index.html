@@ -683,7 +683,7 @@ function renderGov(){
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41_E(Fn1 B=1)는 0.522 ms FP32 / 1.004 ms hook-Q15(저장 0.918 ms), P2 n=90 정적 Q15(tanh≥6.0, 2.5×)에서 fn1_sw 0/90 0.000869 mm · fn1_warm15 0/90 0.002971 mm(Fn4는 3.0×, d_fv0 Q5.11)이나 상위 FV0(48×12)가 5.435 ms/건입니다. R25a strict 19d Gate1 0건(20p3 PASS는 disp_* 오염·1/1 혼재로 철회), V4.2 26/26(GPU NO-GO). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · K≤50 Split CP 여유 +15~39 pp(2205.03647v2; n1≥150/유한170).':
+  ' V41_E(Fn1 B=1) P2 평균 0.961 ms(0.896~1.726 ms, 단리 FP32 참고 0.522 ms), P2 n=90 QA-IBP(SiLU 임계점 분리·0/90 오버플로, int32 코너 여유 0.12%→int64/shift≥7)·Q15 ±0.5LSB 인증 폭 중앙값 0.006329 mm이며, 상위 FV0(48×12) 144개 행렬곱이 병목(C M7 추정 25.1 ms)입니다. R26a 클린 Gate1 0/32·R_init==R_alpha 중복 열 포착, V4.2 34/34(GPU NO-GO). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · K≤50 Split CP 여유 +15~39 pp(2205.03647v2; n1≥150/유한170).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
