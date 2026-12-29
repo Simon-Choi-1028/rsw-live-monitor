@@ -465,7 +465,7 @@ function renderProgress(){
  const progress=(label,x,y)=>meter(label,`${count(x)} / ${count(y)}　${pct(y&&have(x)?100*x/y:null)}`,y&&have(x)?100*x/y:null,x===y&&y?'good':'run');
  const eta=(h,x,y)=>y&&x>=y?'완료':have(h)?fmt(h*60,0)+'분':'—';
  const p=w.p0_total??w.core_p0_total;
- put('progress',progress('전체 진행',w.done,w.total)+progress('P0 초기 5시드',w.p0_done,p)+
+ put('progress',progress('전체 진행',w.done,w.total)+progress('P0 초기 5시드',w.p0_done,p)+(have(w.p2_done)?progress(w.p2_frozen?'P2 30시드 (동결)':'P2 30시드',w.p2_done,w.p2_total||450):'')+
  `<div class="stats"><div><small>처리 속도</small><b>${fmt(w.rate_per_hr,1)} 건/시간</b></div>
  <div><small>P0 ETA</small><b>${eta(w.p0_eta_hr,w.p0_done,p)}</b></div>
  <div><small>전체 ETA</small><b>${eta(w.total_eta_hr,w.done,w.total)}</b></div></div>`);
@@ -603,7 +603,11 @@ function renderSolvers(){
  const body=list.map(r=>tr([esc(clean(r.label))+(r.mode==='canonical_39_schedule'?' *':''),fmt(r.k0_mae),fmt(r.k10_mae),fmt(r.k50_mae),fmt(r.ms_per_weld,1)])).join('');
  put('solvers',`<div class="between"><h2>FEM / CFD · ${list.length}개 솔버</h2><small>MAE · mm</small></div>
  <div class="scroll">${table(['솔버','K=0','K=10','K=50','ms/점'],body,'compact')}</div>
- <p class="note">내부 V·I 전력 조건 ${fem.available?'2종':'수집 대기'} · 외부 ${ext.engines?.length??0}종　* 대표 39개 조건으로 평가</p>`);
+ <p class="note">내부 V·I 전력 조건 ${fem.available?'2종':'수집 대기'} · 외부 ${ext.engines?.length??0}종　* 대표 39개 조건으로 평가</p>`+
+ (snap().mesh_pareto_summary?.rows?.length?
+  '<details class="box" style="margin-top:10px"><summary>메쉬 세밀도 · 정적 Q15 요약 (R'+esc(snap().mesh_pareto_summary.round)+')</summary>'+
+  snap().mesh_pareto_summary.rows.map(r=>'<p><b>'+esc(clean(r.domain))+'</b>: '+esc(clean(r.knee))+'<br><small>'+esc(clean(r.detail))+'</small></p>').join('')+
+  (snap().mesh_pareto_summary.note?'<p class="muted">'+esc(clean(snap().mesh_pareto_summary.note))+'</p>':'')+'</details>':''));
 }
 function renderTransfer(){
  const a=snap().zero_fewshot?.rows||[];
@@ -679,12 +683,12 @@ function renderGov(){
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41_E(Fn1 B=1)는 0.522 ms FP32 / 1.004 ms hook-Q15(저장 0.918 ms)이며 C/D는 thermo_fv0_diameter(48,12) ~2.9–5.7 ms 제외/포함 구분이 필요합니다. Q15 산술 정합(45/45, 최대 0.00013 mm) 통과·PLC 실측 지연 및 독립 생산 로트 성능은 미측정입니다.':
+  ' V41_E(Fn1 B=1)는 0.522 ms FP32 / 1.004 ms hook-Q15(저장 0.918 ms), 정적 train-only Q15 2.5× 0.000869 mm(45/45 <0.001 mm)이나 상위 FV0(48×12)가 5.435 ms/건입니다. 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · K≤50 Split CP 여유 +15~39 pp(2205.03647v2; n1≥150/유한170).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
   '<p class="note">'+esc(p2Txt)+'</p>'+
-  '<details class="note" open><summary>Reviewer #2 방어용 생존 명제 원문 (Red-3 R21/R'+esc(rTag)+')</summary><p>'+esc(clean(liveThesis))+'</p></details>');
+  '<details class="note" open><summary>Reviewer #2 방어용 생존 명제 원문 (Red-3 R'+esc(rTag)+')</summary><p>'+esc(clean(liveThesis))+'</p></details>');
  txt('tally','전체 '+count(t.total)+' · 미해결 '+count(t.open)+' · 관찰 중 '+count(t.open_watch));
  const entries=g.register||[];
  for(const [id,key,labels,title] of [['ledgerTeam','team_id',teamLabels,'전체 팀'],['ledgerStatus','status',statuses,'전체 상태']]){
@@ -743,6 +747,7 @@ function renderArchive(){
   '경계심사 '+count(bndDen)+'건 중 비-용접 방법론 '+count(bndMeth)+'건'+methPct+' · '+strictLabel+' 로컬 원문 PDF/XML 대조 '+localMatched+' · '+
   (lit.sole_predictive_scope_note||'유일 예측형은 전기 단독·랜덤 5-fold CV·독립 로트 0건이며 문헌 전체 유병률이 아닙니다.'));
  const metaParts=[];
+ if(lit.c25_audit_summary)metaParts.push(clean(lit.c25_audit_summary));
  if(lit.usw_false_positive_note)metaParts.push('오탐 주의: '+clean(lit.usw_false_positive_note));
  if(have(lit.api_error_count)||have(lit.api_backoff_count))metaParts.push('API 상태: 오류 '+count(lit.api_error_count??0)+'건 · 백오프 '+count(lit.api_backoff_count??0)+'건');
  metaParts.push('이용약관/출처: arXiv · OpenAlex · Crossref · Europe PMC (>=4.0s polite spacing · 각 논문 라이선스 준수)');
@@ -752,8 +757,8 @@ function renderArchive(){
 function redraw(){
  txt('nameModeBtn',nameMode==='raw'?'표기: 내부 코드':'표기: 직관명');
  const s=snap(),ws=s.workstation||{};
- const wk=s.active_wave_key||'wave_v41';
- txt('wavePill',waveName(wk)+' '+(s.campaigns?.[wk]?.complete?'완료':s.active_wave_key?'진행 중':'대기'));
+ const wk=s.active_wave_key||'wave_v41', wc=s.campaigns?.[wk]||{};
+ txt('wavePill',waveName(wk)+' '+(wc.frozen_milestone?wc.frozen_milestone:(wc.complete?'완료':s.active_wave_key?'진행 중':'대기')));
  txt('hdrCollected','수집 시각 '+(s.collected_at_kst?.slice(11,19)||'—')+' ⓘ');
  el('hdrCollected').title=['워크스테이션 사양 ⓘ',ws.cpu,ws.ram,...(ws.gpus||[]).map(g=>g.name),s.collected_at_kst].filter(Boolean).join(' · ');
  renderKpis();renderGpu(0);renderGpu(1);renderProgress();renderMatrix();renderRecent();renderSystem();
