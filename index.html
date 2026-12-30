@@ -469,9 +469,10 @@ function renderProgress(){
  const eta=(h,x,y)=>y&&x>=y?'완료':have(h)?fmt(h*60,0)+'분':'—';
  if(key==='wave_v42'){
   const sl=Object.keys(w.active_slots||{});
+  const gf=w.live_gpu_frac||{};
   put('progress',progress('전체 진행 ('+esc(w.phase||'P0_5seed')+')',w.done,w.total)+
-   progress('진행/대기 (claimed)',w.claimed,w.total)+
-   `<div class="stats"><div><small>실행 슬롯</small><b>${sl.length?esc(sl.join(', ')):'대기'}</b></div>
+   progress('실행 중 (claimed) · 대기 '+count(w.pending),w.claimed,w.total)+
+   `<div class="stats"><div><small>실행 슬롯 (VRAM)</small><b>${sl.length?esc(sl.join(', '))+' ('+fmt(gf['0']??0,2)+'/'+fmt(gf['1']??0,2)+')':'대기'}</b></div>
    <div><small>V4.1 P3 동결</small><b>${w.v41_p3_frozen?'완료':'진행 대기'}</b></div>
    <div><small>전체 전환</small><b>${w.full_takeover_started?'가동':'조기 병행'}</b></div></div>`);
   return;
@@ -502,15 +503,24 @@ function renderCorpus7p(){
  let zsHtml='<p class="note">V41_P2 외부 블라인드 제로샷 평가 (CPU): 진행 중 · 완료 시 자동 표시</p>';
  if(zs.available){
   const fm=zs.v41_f_fn2_macro||{}, em=zs.v41_e_fn2_macro||{}, el3=zs.elec3_spatter_zeroshot||{};
-  const el3Line=['W0001','W0003','W0009'].filter(k=>el3[k]).map(k=>k+' '+fmt(el3[k].auroc_best,4)).join(' · ');
+  const el3Line=['W0001','W0003','W0009'].filter(k=>el3[k]).map(k=>k+' '+fmt(el3[k].auroc_neg_v_min_d1,4)+' (|'+fmt(el3[k].auroc_best,4)+'|)').join(' · ');
   const cmLine=['W0001','W0003','W0009'].filter(k=>zs.v41_f_cross_modal_by_panel?.[k]).map(k=>{
    const v=zs.v41_f_cross_modal_by_panel[k];
    return k+' |Fn1−Fn3b| '+fmt(v.mae_fn1_vs_fn3b_mm,3)+' / r(FV0) '+fmt(v.r_fn1_vs_dfv0,3);
   }).join(' · ');
   zsHtml='<div class="grid3" style="margin-top:10px">'+
    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>V41_F 외부 블라인드 Fn2 Macro (n=1,352)</small><div><b>중심 '+fmt(fm.center_mae_mm)+' · 반경 '+fmt(fm.radial_mae_mm)+' · Map '+fmt(fm.map_rmse_mm)+' mm</b></div></div>'+
-   '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>Elec3 분리도 |AUROC| (변위 미사용 · 패널별 부호 상이)</small><div><b class="good">'+esc(el3Line||'—')+'</b></div></div>'+
+   '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>Elec3 원시(−V) / |AUROC| · R29a 게이팅 6/6 0.992~1.000</small><div><b class="sub">'+esc(el3Line||'—')+'</b></div></div>'+
    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>V41_E 경량 학생 Fn2 / 교차 정합성</small><div><b>Map '+fmt(em.map_rmse_mm)+' mm</b> <span class="sub">· '+esc(cmLine||'—')+'</span></div></div></div>';
+ }
+ const w42Arms=Object.entries(w42.arms||{}).filter(([,v])=>have(v?.done)&&v.done>0);
+ let w42Html='';
+ if(w42Arms.length){
+  const ab=w42Arms.map(([ak,v])=>'<tr><td class="left">'+model(ak)+(ak.includes('V42_E_')?' <span class="chip warn">비증류·비QAT</span>':'')+'</td>'+
+   '<td>'+count(v.done)+'</td><td>'+fmt(v.fn2_center_mae_macro)+'</td><td>'+fmt(v.fn2_radial_mae_macro)+'</td>'+
+   '<td>'+fmt(v.fn2_map_rmse_macro)+'</td><td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>').join('');
+  w42Html='<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>Wave V4.2 완료 아키텍처 프리뷰</b> <span class="chip warn">초기 시드 진행 중 · 교란/W0008 in-sample 주의</span></small><small>mm · W0001/W0003/W0009는 박리 라벨 NaN</small></div>'+
+   '<div class="scroll">'+table(['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'],ab,'compact')+'</div></div>';
  }
  put('corpus7pCard',
   '<div class="between"><h2>7패널 (3,500점) 통합 코퍼스 · 외부 블라인드 · Wave V4.2</h2>'+
@@ -521,7 +531,7 @@ function renderCorpus7p(){
   '<span class="chip run">Tier B '+count(tc.TierB_Paired_VI_Scan)+'</span>'+
   '<span class="chip warn">Tier C '+count(tc.TierC_Scan_Only)+'</span>'+
   '<span class="sub">신규 JPG 1016 DPI '+count(c.new_jpg_dpi_1016)+'/'+count(c.new_welds)+' · 손상 단일 행 복구 '+count(c.malformed_csv_repaired_count)+'건 · 경계: '+esc(c.inverted_note)+' · 박리시험(.xlsx) 신규 4패널 미확보(NaN 격리)</span></div>'+
-  '<div class="scroll">'+table(['패널','계층','V-I 매칭','박리 라벨','총 두께','정상/스패터','함몰 깊이(mm)','스캔축/거리'],pBody,'compact')+'</div>'+zsHtml);
+  '<div class="scroll">'+table(['패널','계층','V-I 매칭','박리 라벨','총 두께','정상/스패터','함몰 깊이(mm)','스캔축/거리'],pBody,'compact')+'</div>'+zsHtml+w42Html);
 }
 function renderMatrix(){
  const list=rows().slice().sort((a,b)=>a.arm.localeCompare(b.arm));
@@ -736,7 +746,7 @@ function renderGov(){
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41_E(Fn1 B=1) P2 평균 0.961 ms(0.896~1.726 ms, 단리 FP32 참고 0.522 ms), V4.2 45/45(6.0 KB 정수 PWL LUT·int64 MAC 필수·GPU NO-GO), QA-IBP 90/90 위반 0(int32 코너 여유 0.12%). R27a 대칭 Gate1: a=10/KM 0/8(Random Fn4_SW_F0 cv_sym만 통과·W0011 +0.0041), 2차 종속 열 dR_rise=R_beta−R_init 포착. 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2) · K≤50 Split CP 여유 +15~39 pp(2205.03647v2; n1≥150/유한170).':
+  ' V41_E(Fn1 B=1) P2 평균 0.961 ms(0.896~1.726 ms, 단리 FP32 참고 0.522 ms), V4.2 7패널(3,500점) R28 재감사 PASS 조기 병행 가동 중(V42_E는 standalone 비증류·비QAT). R29a(90 ckpt×2,852점): 순수 Q1.15 스케일체인(1.5e-23) 1,161× 열화 vs int64+6.0 KB LUT TierA 0.000136 / TierB 0.000114 mm(ovf=0) · Zonotope Q15 0.5/1.0LSB +44.7/+64.8% 타이트(위반 0) · A2Q int64 8.59B MAC 무오버플로 증명 · Elec3 이중부정/W0003 3펄스 게이팅 해결(6/6 패널 0.9923~1.0000). R27a 2차 종속 열 dR_rise=R_beta−R_init 포착(v42.staging.7 QR/SVD 40→24). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2) · K≤50 Split CP 여유 +15~39 pp(2205.03647v2; n1≥150/유한170).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
