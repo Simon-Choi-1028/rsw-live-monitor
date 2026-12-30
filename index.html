@@ -476,8 +476,8 @@ function renderProgress(){
    ? `<div><small>P3 비동기 · P1 게이트</small><b>${esc(w.p3_async_status||'대기')} · ${esc(w.p1_gate_reason||'—')}</b></div>`
    : `<div><small>전환 상태</small><b>폐기 (V4.2.1 대체)</b></div>`;
   const dupIds=w.dup_worker_ids||[];
-  const dupBanner=(key==='wave_v42_1'&&(w.claimed_vs_slots_mismatch||dupIds.length))
-   ? `<div class="note"><span class="chip bad" style="white-space:normal;overflow-wrap:anywhere">슬롯 불일치/중복: ${esc(dupIds.join(', ')||'감지')} (claimed ${count(w.claimed)} · lock ${count(w.live_claim_count??w.claimed)} vs slots ${count(sl.length)} · GPU0 ${fmt((w.live_gpu_frac_with_dups||{})['0']??gf['0']??0,2)}x · 단위 경계까지 무간섭 감시)</span></div>`
+  const dupBanner=(key==='wave_v42_1'&&(w.claimed_vs_slots_mismatch||dupIds.length||w.claim_scan_ok===false))
+   ? `<div class="note"><span class="chip bad" style="white-space:normal;overflow-wrap:anywhere">${w.claim_scan_ok===false?'락 스캔 실패 · ':''}슬롯 불일치/중복: ${esc(dupIds.join(', ')||'감지')} (claimed ${count(w.claimed)} · lock ${count(w.live_claim_count??w.claimed)} vs slots ${count(sl.length)} · VRAM ${fmt((w.live_gpu_frac_with_dups||{})['0']??gf['0']??0,2)}/0.86 · 단위 경계까지 무간섭 감시)</span></div>`
    : '';
   put('progress',progress('전체 진행 ('+esc(w.phase||'P0_5seed')+')',w.done,w.total)+
    progress('실행 중 (claimed) · 대기 '+count(w.pending),w.claimed,w.total)+
@@ -567,7 +567,7 @@ function renderCorpus7p(){
   const dupTxt=(isV421&&(w421.dup_worker_ids||[]).length)?(' · 중복 슬롯 '+(w421.dup_worker_ids||[]).join(',')+' 감시 중'):'';
   const fn2CqrTxt=(have(af.fn2_cqr_min)&&have(af.fn2_cqr_max))?(' · Fn2 CQR '+fmt(af.fn2_cqr_min,3)+'~'+fmt(af.fn2_cqr_max,3)):'';
   const fn4CqrTxt=(have(af.fn4_sw_cqr_min)&&have(af.fn4_sw_cqr_max))?(' · Fn4 SW CQR '+fmt(af.fn4_sw_cqr_min,3)+'~'+fmt(af.fn4_sw_cqr_max,3)):'';
-  const caveatHtml=isV421?'<div class="note" style="margin-top:4px"><small class="warn">주의: W0009 유효 '+count(af.w0009_valid_n_min??355)+'/500 · W0003 '+count(af.w0003_valid_n_min??497)+'/500(사후 QC 전용) · W0001 col-8 Q4.11(13.99/16)·Fo OOD · '+esc((af.bad_fn4_panels||['W0011']).join('/'))+' Fn4 SW&gt;0.41(학습 '+count(af.fn4_sw_gt041_trainable??0)+'/F '+count(af.fn4_sw_gt041_ens??0)+') · FV0 고정 '+count((af.pinned_fv0_units||[]).length)+'건 · Fn3b&gt;0.70 '+count((af.high_fn3b_units||[]).length)+'건'+esc(fn2CqrTxt+fn4CqrTxt+dupTxt)+' · P0 150단위 완주 전 우열 확정 금지.</small></div>':'';
+  const caveatHtml=isV421?'<div class="note" style="margin-top:4px"><small class="warn">주의: W0009 유효 '+(have(af.w0009_valid_n_min)?count(af.w0009_valid_n_min)+'/500':'—')+' · W0003 '+(have(af.w0003_valid_n_min)?count(af.w0003_valid_n_min)+'/500':'—')+'(사후 QC 전용) · W0001 col-8 Q4.11(13.99/16)·Fo OOD · '+esc((af.bad_fn4_panels||[]).join('/')||'—')+' Fn4 SW&gt;0.41(학습 '+count(af.fn4_sw_gt041_trainable??0)+'/F '+count(af.fn4_sw_gt041_ens??0)+') · FV0 고정 '+count((af.pinned_fv0_units||[]).length)+'건 · Fn3b&gt;0.70 '+count((af.high_fn3b_units||[]).length)+'건'+esc(fn2CqrTxt+fn4CqrTxt+dupTxt)+' · P0 150단위 완주 전 우열 확정 금지.</small></div>':'';
   const hdrs=isV421?['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Fn2 CQR','Elec3 AUROC(사후QC)','|Fn1−Fn3b|']:['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'];
   return '<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>'+(isV421?'Wave V4.2.1 라이브 결과 프리뷰':'폐기 Wave V4.2 보존 기록 (15/150)')+'</b> <span class="chip '+(isV421?'run':'warn')+'">'+(isV421?('sig '+esc(w421.signature_short||'—')+' · P3: '+esc(w421.p3_async_status||'대기')+' · P1: '+esc(w421.p1_gate_reason||'—')):'5/5 W0003 붕괴 · 비교 보존용')+'</span></small><small>'+(isV421?'판재 균등 평균(mean_p mean_s) · mm · W0001/W0003/W0009 박리 NaN':'mm · W0001/W0003/W0009는 박리 라벨 NaN')+'</small></div>'+
    '<div class="scroll">'+table(hdrs,ab,'compact')+'</div>'+labHtml+caveatHtml+'</div>';
@@ -798,17 +798,17 @@ function renderGov(){
   ' 비교군 40F−FV0 SW: 라이브 '+count(lv.v40_f_sw_higher_seeds)+'/'+count(lv.v40_f_sw_higher_total)+' 열화, '+sfmt(lv.v40_f_sw_minus_fv0)+' mm (V4.0 F Fn1 SW '+fmt(lv.v40_f_sw_mae,5)+' mm'+(have(lv.v40_f_p2_sw_minus_fv0)?'; P2 '+count(lv.v40_f_p2_sw_higher_seeds)+'/'+count(lv.v40_f_p2_sw_total)+' 열화, '+sfmt(lv.v40_f_p2_sw_minus_fv0)+' mm':'')+').':'';
  const w421g=snap().campaigns?.wave_v42_1||{}, afg=w421g.audit_flags||{};
  const g0DupFrac=(w421g.live_gpu_frac_with_dups||{})['0'];
- const dupAlertTxt=(w421g.dup_worker_ids||[]).length?(', 중복 슬롯 '+(w421g.dup_worker_ids||[]).join(',')+(have(g0DupFrac)?' (GPU0 '+fmt(g0DupFrac,2)+'x)':'')+' 감시'):'';
+ const dupAlertTxt=(w421g.dup_worker_ids||[]).length?(', 중복 슬롯 '+(w421g.dup_worker_ids||[]).join(',')+(have(g0DupFrac)?' (VRAM '+fmt(g0DupFrac,2)+'/0.86)':'')+' 감시'):'';
  const fn2CqrRange=(have(afg.fn2_cqr_min)&&have(afg.fn2_cqr_max))?(fmt(afg.fn2_cqr_min,3)+'~'+fmt(afg.fn2_cqr_max,3)):'—';
  const fn4CqrRange=(have(afg.fn4_sw_cqr_min)&&have(afg.fn4_sw_cqr_max))?(fmt(afg.fn4_sw_cqr_min,3)+'~'+fmt(afg.fn4_sw_cqr_max,3)):'—';
  const pinMinTxt=afg.pinned_fv0_min_unit?('('+afg.pinned_fv0_min_unit+' '+fmt(afg.pinned_fv0_min_val,5)+', ESS 최대 '+fmt(afg.dro_ess_max,3)+')'):'';
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 · R37 라이브 Wave_V42.1('+count(w421g.done)+'/'+count(w421g.total)+' 완료, claimed='+count(w421g.claimed)+dupAlertTxt+'): 판재균등·집합차(C∩D−F 누락 '+count(afg.f_lag_missing??0)+'/고아 '+count(afg.f_orphan_count??0)+') 연동. '+
-  '라이브 병리: FV0 고정 '+count((afg.pinned_fv0_units||[]).length)+'건'+pinMinTxt+', Fn3b>0.70 '+count((afg.high_fn3b_units||[]).length)+'건, Fn4 SW>0.41('+(afg.bad_fn4_panels||[]).join('/')+') 학습 '+count(afg.fn4_sw_gt041_trainable??0)+'/F '+count(afg.fn4_sw_gt041_ens??0)+', ep60 코어>=2 '+count(afg.ep60_core_ge2??0)+'건, Fn2 CQR '+fn2CqrRange+'(음수pad '+count(afg.fn2_cqr_neg_pad??0)+'), Fn4 SW CQR '+fn4CqrRange+', W0009 '+count(afg.w0009_valid_n_min??355)+'/500·W0003 '+count(afg.w0003_valid_n_min??497)+'/500 사후 QC 전용(P0 완주 전 우열 확정 금지). '+
-  'CPU Lab R37a: 2511.04275 RetroAdj KEEP_TEST(nexCP 18/36·MPID_noD 25/36 우세, 비클램프 inf% 최대 37.6%) · 2405.21063 GenBaB Q15 24,672점 0위반(W0011 입력>15.9995 273개·비클램프 FP32 불일치 2,056점 적발). '+
-  '문헌 V49(5,451/5,448/189 PDF/4,929p) · C38 6/6(280p): TEST=1(2612.35662 Buffered OGD 4.0pp), CITE=3(2607.24568 게이팅 열세, 2102.09618 Thm 3.10/3.12, 2509.12344), REJ=2(2501.18363 Table7==4 복제, 2602.22352 PoT Sigmoid -71pp) · 참고: 2511.18260v1은 무이력 arXiv 프리프린트(Thm 4.4/Table 2·3 결함). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
+  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 · R38 라이브 Wave_V42.1('+count(w421g.done)+'/'+count(w421g.total)+' 완료, claimed='+count(w421g.claimed)+dupAlertTxt+'): 판재균등·집합차(C∩D−F 누락 '+count(afg.f_lag_missing??0)+'/고아 '+count(afg.f_orphan_count??0)+') 연동. '+
+  '라이브 병리: FV0 고정 '+count((afg.pinned_fv0_units||[]).length)+'건'+pinMinTxt+', Fn3b>0.70 '+count((afg.high_fn3b_units||[]).length)+'건, Fn4 SW>0.41('+(afg.bad_fn4_panels||[]).join('/')+') 학습 '+count(afg.fn4_sw_gt041_trainable??0)+'/F '+count(afg.fn4_sw_gt041_ens??0)+', ep60 코어>=2 '+count(afg.ep60_core_ge2??0)+'건, Fn2 CQR '+fn2CqrRange+'(음수q90 '+count(afg.fn2_cqr_neg_pad??0)+'·전체 '+count(afg.cqr_neg_pad_total??0)+'), Fn4 SW CQR '+fn4CqrRange+', W0009 '+(have(afg.w0009_valid_n_min)?count(afg.w0009_valid_n_min)+'/500':'—')+'·W0003 '+(have(afg.w0003_valid_n_min)?count(afg.w0003_valid_n_min)+'/500':'—')+' 사후 QC 전용(P0 완주·중복 드레인 전 P1 승인 금지). '+
+  'CPU Lab R38a: 2612.35662 BOGD(T=500,v=0,α=0.1 4.0pp·무지연 이론) 0/36 → CITE_ONLY · models_v42_1 이미 mean+centered PCA(r=8 LOPO 0.00332mm) 확인 · 완결 2시드(72) fn2_map D 0.0635(-8.25%)/F 0.0640(-7.19%) > 3P A 0.0680 · D/W0002 shrink_gate.weight 음수포화 규명. '+
+  '문헌 V50(5,563/5,560/195 PDF/5,101p) · C39 6/6(172p): TEST=1(2502.00818 ICLR25 ECI), CITE=3(2610.16020, 2602.12706, 2102.10621), REJ=2(2212.03281 Thm4.1반례, 2609.01683) · 차단: 2511.04576v3/2501.18363v3/2212.03281v4 · 참고: 2511.18260v1·2509.12344v4 프리프린트(JCP/DOI 미수록). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
