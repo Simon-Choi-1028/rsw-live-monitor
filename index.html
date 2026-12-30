@@ -473,7 +473,7 @@ function renderProgress(){
   put('progress',progress('전체 진행 ('+esc(w.phase||'P0_5seed')+')',w.done,w.total)+
    progress('실행 중 (claimed) · 대기 '+count(w.pending),w.claimed,w.total)+
    `<div class="stats"><div><small>실행 슬롯 (VRAM)</small><b>${sl.length?esc(sl.join(', '))+' ('+fmt(gf['0']??0,2)+'/'+fmt(gf['1']??0,2)+')':'대기'}</b></div>
-   <div><small>V4.1 P3 동결</small><b>${w.v41_p3_frozen?'완료':'진행 대기'}</b></div>
+   <div><small>V4.1 P3 동결</small><b>${w.v41_p3_frozen?'완료':w.v41_p3_freeze_error?'<span class="chip bad">동결 실패'+(have(w.v41_p3_freeze_error_rc)?' rc='+count(w.v41_p3_freeze_error_rc):'')+'</span>':'진행 대기'}</b></div>
    <div><small>전체 전환</small><b>${w.full_takeover_started?'가동':'조기 병행'}</b></div></div>`);
   return;
  }
@@ -510,17 +510,26 @@ function renderCorpus7p(){
   }).join(' · ');
   zsHtml='<div class="grid3" style="margin-top:10px">'+
    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>V41_F 외부 블라인드 Fn2 Macro (n=1,352)</small><div><b>중심 '+fmt(fm.center_mae_mm)+' · 반경 '+fmt(fm.radial_mae_mm)+' · Map '+fmt(fm.map_rmse_mm)+' mm</b></div></div>'+
-   '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>Elec3 원시(−V) / |AUROC| · R29a 게이팅 6/6 0.992~1.000</small><div><b class="sub">'+esc(el3Line||'—')+'</b></div></div>'+
+   '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>Elec3 이중부정 버그값 / |AUROC| · R29a 게이팅 6/6 0.992~1.000</small><div><b class="sub">'+esc(el3Line||'—')+'</b></div></div>'+
    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>V41_E 경량 학생 Fn2 / 교차 정합성</small><div><b>Map '+fmt(em.map_rmse_mm)+' mm</b> <span class="sub">· '+esc(cmLine||'—')+'</span></div></div></div>';
  }
  const w42Arms=Object.entries(w42.arms||{}).filter(([,v])=>have(v?.done)&&v.done>0);
  let w42Html='';
  if(w42Arms.length){
-  const ab=w42Arms.map(([ak,v])=>'<tr><td class="left">'+model(ak)+(ak.includes('V42_E_')?' <span class="chip warn">비증류·비QAT</span>':'')+'</td>'+
-   '<td>'+count(v.done)+'</td><td>'+fmt(v.fn2_center_mae_macro)+'</td><td>'+fmt(v.fn2_radial_mae_macro)+'</td>'+
-   '<td>'+fmt(v.fn2_map_rmse_macro)+'</td><td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>').join('');
-  w42Html='<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>Wave V4.2 완료 아키텍처 프리뷰</b> <span class="chip warn">초기 시드 진행 중 · 교란/W0008 in-sample 주의</span></small><small>mm · W0001/W0003/W0009는 박리 라벨 NaN</small></div>'+
-   '<div class="scroll">'+table(['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'],ab,'compact')+'</div></div>';
+  const ab=w42Arms.map(([ak,v])=>{
+   const badges=(ak.includes('V42_E_')?' <span class="chip warn">비증류·비QAT</span>':'')+
+    (have(v.ep1_count)&&v.ep1_count>0?' <span class="chip bad">ep=1 미수렴 '+count(v.ep1_count)+'건</span>':'')+
+    (v.is_scalar_preview||ak.includes('V42_F_')?' <span class="chip warn">스칼라 평균 프리뷰'+(v.d_ep1_count?' · D ep=1 포함':'')+'</span>':'');
+   const pTag=Array.isArray(v.panels_done)&&v.panels_done.length?' <small class="sub">('+esc(v.panels_done.join(','))+')</small>':'';
+   return '<tr><td class="left">'+model(ak)+badges+pTag+'</td>'+
+    '<td>'+count(v.done)+'</td><td>'+fmt(v.fn2_center_mae_macro)+'</td><td>'+fmt(v.fn2_radial_mae_macro)+'</td>'+
+    '<td>'+fmt(v.fn2_map_rmse_macro)+'</td><td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>';
+  }).join('');
+  const labRows=w42Arms.filter(([,v])=>have(v.fn1_sw_mae_labeled));
+  const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널(W0002) 초기 시드(n=1, 과대해석 금지):</b> '+
+   labRows.map(([ak,v])=>esc(ak.split('_').slice(0,2).join('_'))+' Fn1 SW '+fmt(v.fn1_sw_mae_labeled)+' · Fn3a '+fmt(v.fn3a_mae_labeled)+' · Fn3b '+fmt(v.fn3b_mae_labeled)+' · Fn4 SW '+fmt(v.fn4_sw_mae_labeled)).join(' ｜ ')+'</small></div>':'';
+  w42Html='<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>Wave V4.2 완료 아키텍처 프리뷰</b> <span class="chip warn">초기 시드 · 패널 혼합/wear_vi·W0003 주의</span></small><small>mm · W0001/W0003/W0009는 박리 라벨 NaN</small></div>'+
+   '<div class="scroll">'+table(['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'],ab,'compact')+'</div>'+labHtml+'</div>';
  }
  put('corpus7pCard',
   '<div class="between"><h2>7패널 (3,500점) 통합 코퍼스 · 외부 블라인드 · Wave V4.2</h2>'+
@@ -752,7 +761,7 @@ function renderGov(){
   '<p class="warn">'+esc(p1Txt)+'</p>'+
   '<p class="note">'+esc(p2Txt)+'</p>'+
   '<details class="note" open><summary>Reviewer #2 방어용 생존 명제 원문 (Red-3 R'+esc(rTag)+')</summary><p>'+esc(clean(liveThesis))+'</p></details>');
- txt('tally','전체 '+count(t.total)+' · 미해결 '+count(t.open)+' · 관찰 중 '+count(t.open_watch));
+ txt('tally','전체 '+count(t.total)+' · 미해결 '+count(t.open)+' · 관찰 중 '+count(t.open_watch)+(g.truncated?' · [일부 절단됨]':''));
  const entries=g.register||[];
  for(const [id,key,labels,title] of [['ledgerTeam','team_id',teamLabels,'전체 팀'],['ledgerStatus','status',statuses,'전체 상태']]){
   const choices=[...new Set(entries.map(r=>r[key]))];
