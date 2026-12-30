@@ -519,6 +519,8 @@ function renderCorpus7p(){
   const ab=w42Arms.map(([ak,v])=>{
    const badges=(ak.includes('V42_E_')?' <span class="chip warn">비증류·비QAT</span>':'')+
     (have(v.ep1_count)&&v.ep1_count>0?' <span class="chip bad">ep=1 미수렴 '+count(v.ep1_count)+'건</span>':'')+
+    (have(v.low_auc_count)&&v.low_auc_count>0?' <span class="chip bad">AUC&lt;0.60 '+count(v.low_auc_count)+'건</span>':'')+
+    (have(v.pinned_fv0_count)&&v.pinned_fv0_count>0?' <span class="chip warn">FV0 고정 '+count(v.pinned_fv0_count)+'건</span>':'')+
     (v.is_scalar_preview||ak.includes('V42_F_')?' <span class="chip warn">스칼라 평균 프리뷰'+(v.d_ep1_count?' · D ep=1 포함':'')+'</span>':'');
    const pTag=Array.isArray(v.panels_done)&&v.panels_done.length?' <small class="sub">('+esc(v.panels_done.join(','))+')</small>':'';
    return '<tr><td class="left">'+model(ak)+badges+pTag+'</td>'+
@@ -526,7 +528,8 @@ function renderCorpus7p(){
     '<td>'+fmt(v.fn2_map_rmse_macro)+'</td><td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>';
   }).join('');
   const labRows=w42Arms.filter(([,v])=>have(v.fn1_sw_mae_labeled));
-  const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널(W0002) 초기 시드(n=1, 과대해석 금지):</b> '+
+  const labPans=[...new Set(labRows.flatMap(([,v])=>(v.panels_done||[]).filter(p=>p==='W0002'||p==='W0015'||p==='W0011')))].sort();
+  const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널('+esc(labPans.join(',')||'—')+') 평균(초기 시드 · 과대해석 금지):</b> '+
    labRows.map(([ak,v])=>esc(ak.split('_').slice(0,2).join('_'))+' Fn1 SW '+fmt(v.fn1_sw_mae_labeled)+' · Fn3a '+fmt(v.fn3a_mae_labeled)+' · Fn3b '+fmt(v.fn3b_mae_labeled)+' · Fn4 SW '+fmt(v.fn4_sw_mae_labeled)).join(' ｜ ')+'</small></div>':'';
   w42Html='<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>Wave V4.2 완료 아키텍처 프리뷰</b> <span class="chip warn">초기 시드 · 패널 혼합/wear_vi·W0003 주의</span></small><small>mm · W0001/W0003/W0009는 박리 라벨 NaN</small></div>'+
    '<div class="scroll">'+table(['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'],ab,'compact')+'</div>'+labHtml+'</div>';
@@ -755,13 +758,13 @@ function renderGov(){
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41_E(Fn1 B=1) P2 평균 0.961 ms(0.896~1.726 ms, 단리 FP32 참고 0.522 ms), V4.2 7패널(3,500점) R28 재감사 PASS 조기 병행 가동 중(V42_E는 standalone 비증류·비QAT). R29a(90 ckpt×2,852점): 순수 Q1.15 스케일체인(1.5e-23) 1,161× 열화 vs int64+6.0 KB LUT TierA 0.000136 / TierB 0.000114 mm(ovf=0) · Zonotope Q15 0.5/1.0LSB +44.7/+64.8% 타이트(위반 0) · A2Q int64 8.59B MAC 무오버플로 증명 · Elec3 이중부정/W0003 3펄스 게이팅 해결(6/6 패널 0.9923~1.0000). R27a 2차 종속 열 dR_rise=R_beta−R_init 포착(v42.staging.7 QR/SVD 40→24). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2) · K≤50 Split CP 여유 +15~39 pp(2205.03647v2; n1≥150/유한170).':
+  ' V41_E(Fn1 B=1) P2 평균 0.961 ms(0.896~1.726 ms, 단리 FP32 참고 0.522 ms). 라이브 V4.2(P0 조기 병행)에서 W0003 [12:200] 미게이팅 Elec3 붕괴(V42_A 0.4694 · V42_B ≈0.293), V42_D ep=1/FV0 고정, V42_E 비증류 단독 열화(0.4725/0.6212)가 실측됨 → 격리 Wave_V42.1(86e9a794 · 40→32 · 주펄스 6/6≥0.9923 · K=266 gs≥8/int64 · wear_vi 이중패스 · E 결정론적 증류) Red-Team PASS 완료. R29a/R30a: 순수 Q1.15 체인 1,161× 열화 vs int64+6.0 KB LUT(ovf=0), A2Q 편향 단독 int32 179행(gs=7/int64 0건), RoMFCC 삭제 시 스패터 51.2% 오삭제. 문헌 V43(4,779/4,776/153 PDF/3,921p) · C32 TEST=2(2608.19658, 2612.07719). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
   '<p class="note">'+esc(p2Txt)+'</p>'+
   '<details class="note" open><summary>Reviewer #2 방어용 생존 명제 원문 (Red-3 R'+esc(rTag)+')</summary><p>'+esc(clean(liveThesis))+'</p></details>');
- txt('tally','전체 '+count(t.total)+' · 미해결 '+count(t.open)+' · 관찰 중 '+count(t.open_watch)+(g.truncated?' · [일부 절단됨]':''));
+ txt('tally','전체 '+count(t.total)+' · 미해결 '+count(t.open)+' · 관찰 중 '+count(t.open_watch)+(g.truncated?' · [일부 절단됨]':'')+(g.text_shortened?' · [본문 축약됨]':''));
  const entries=g.register||[];
  for(const [id,key,labels,title] of [['ledgerTeam','team_id',teamLabels,'전체 팀'],['ledgerStatus','status',statuses,'전체 상태']]){
   const choices=[...new Set(entries.map(r=>r[key]))];
