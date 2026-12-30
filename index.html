@@ -527,24 +527,28 @@ function renderCorpus7p(){
    const isLiveE=isV421&&/^V42_1_E_/.test(ak);
    const isLiveF=isV421&&/^V42_1_F_/.test(ak);
    const badges=(isRetE?' <span class="chip warn">비증류·비QAT</span>':'')+
-    (isLiveE?' <span class="chip good">결정론적 C증류·QAT</span>':'')+
-    (isLiveF?' <span class="chip good">13경로 예측공간 앙상블</span>':'')+
+    (isLiveE?(v.distill_mode==='paired_C_teacher'?' <span class="chip good">결정론적 C증류·QAT</span>':' <span class="chip warn">자가증류·QAT</span>')+' <span class="chip warn">합성MLP Q15점검</span>':'')+
+    (isLiveF?' <span class="chip good">13경로 예측공간 앙상블</span> <span class="chip idle">150 분모 외</span>':'')+
     (have(v.ep1_count)&&v.ep1_count>0?' <span class="chip bad">ep=1 미수렴 '+count(v.ep1_count)+'건</span>':'')+
+    (isV421&&have(v.ep60_count)&&v.ep60_count>0?' <span class="chip warn">ep=60 상한 '+count(v.ep60_count)+'건</span>':'')+
     (have(v.low_auc_count)&&v.low_auc_count>0?' <span class="chip bad">AUC&lt;0.60 '+count(v.low_auc_count)+'건</span>':'')+
     (have(v.pinned_fv0_count)&&v.pinned_fv0_count>0?' <span class="chip warn">FV0 고정 '+count(v.pinned_fv0_count)+'건</span>':'')+
     ((isRetF||(!isV421&&v.is_scalar_preview))?' <span class="chip warn">스칼라 평균 프리뷰'+(v.d_ep1_count?' · D ep=1 포함':'')+'</span>':'')+
     (have(v.dro_final_ess)?' <span class="chip run">ESS '+fmt(v.dro_final_ess,2)+'</span>':'');
+   const cqrCov=v.cqr?.coverage;
+   const cqrCell=isV421?(have(cqrCov)?'<td class="'+(cqrCov<0.60?'bad-cell':cqrCov<0.80?'warn':'good')+'">'+fmt(cqrCov,3)+'</td>':'<td>—</td>'):'';
    const pTag=Array.isArray(v.panels_done)&&v.panels_done.length?' <small class="sub">('+esc(v.panels_done.join(','))+')</small>':'';
    return '<tr><td class="left">'+model(ak)+badges+pTag+'</td>'+
     '<td>'+count(v.done)+'</td><td>'+fmt(v.fn2_center_mae_macro)+'</td><td>'+fmt(v.fn2_radial_mae_macro)+'</td>'+
-    '<td>'+fmt(v.fn2_map_rmse_macro)+'</td><td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>';
+    '<td>'+fmt(v.fn2_map_rmse_macro)+'</td>'+cqrCell+'<td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>';
   }).join('');
   const labRows=list.filter(([,v])=>have(v.fn1_sw_mae_labeled)||have(v.fn1_b500_mae_labeled));
   const labPans=[...new Set(labRows.flatMap(([,v])=>(v.panels_done||[]).filter(p=>p==='W0002'||p==='W0015'||p==='W0011')))].sort();
   const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널('+esc(labPans.join(',')||'—')+') 평균(초기 시드 · 과대해석 금지):</b> '+
    labRows.map(([ak,v])=>esc(ak.split('_').slice(0,isV421?3:2).join('_'))+' Fn1 SW '+fmt(v.fn1_sw_mae_labeled)+' · B500 '+fmt(v.fn1_b500_mae_labeled)+' · Fn3a '+fmt(v.fn3a_mae_labeled)+' · Fn3b '+fmt(v.fn3b_mae_labeled)+' · Fn4 SW '+fmt(v.fn4_sw_mae_labeled)).join(' ｜ ')+'</small></div>':'';
+  const hdrs=isV421?['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Fn2 CQR','Elec3 AUROC','|Fn1−Fn3b|']:['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'];
   return '<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>'+(isV421?'Wave V4.2.1 라이브 결과 프리뷰':'폐기 Wave V4.2 보존 기록 (15/150)')+'</b> <span class="chip '+(isV421?'run':'warn')+'">'+(isV421?('sig '+esc(w421.signature_short||'—')+' · P3: '+esc(w421.p3_async_status||'대기')+' · P1: '+esc(w421.p1_gate_reason||'—')):'5/5 W0003 붕괴 · 비교 보존용')+'</span></small><small>mm · W0001/W0003/W0009는 박리 라벨 NaN</small></div>'+
-   '<div class="scroll">'+table(['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'],ab,'compact')+'</div>'+labHtml+'</div>';
+   '<div class="scroll">'+table(hdrs,ab,'compact')+'</div>'+labHtml+'</div>';
  };
  const w421Html=buildV42Table(w421.arms,true);
  const w42RetNote=have(w42.done)&&w42.done>0?'<details class="note" style="margin-top:8px"><summary>폐기 Wave V4.2 보존 요약 ('+count(w42.done)+'/'+count(w42.total)+' · 활성 '+count(w42.active_worker_count)+' · '+esc(w42.retired_reason||'전환 완료')+')</summary>'+buildV42Table(w42.arms,false)+'</details>':'';
@@ -773,7 +777,7 @@ function renderGov(){
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41_E(Fn1 B=1) P2 평균 0.961 ms(0.896~1.726 ms, 단리 FP32 참고 0.522 ms). R32 라이브 전환 완료: Wave_V42(폐기 15/150: 5/5 W0003 붕괴 + D ep=1/15/5) → Wave_V42.1(sig 4d107029..7914 · CUDA env/GPU1 ordinal 0 핫픽스 · 듀얼 프로브 PASS · V42_1_A W0001 s42 map=0.0481·spatter=0.9999) 가동 중; Wave_V41 P3 675/675 도달(F=138 산출). CPU Lab R32a: 2608.19658 REC는 Cheb 대비 우위이나 POD/SVD 완승(cond=1.00, p16 MAE 0.00079); 2612.07719 RBF 야코비안 소실(W0003 AUROC=0.0000) 규명 → e_pca/maha K=3 Mondrian(OOD 0.9993~0.9994). 문헌 V44(4,891/4,888/159 PDF/4,035p) · C32 정오표 · C33 6/6(114p): TEST=1(2606.28598), CITE=3(2207.04056, 1802.00930, 2607.10479), REJ=2. 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
+  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 완료 · V41_GRAND_REPORT Holm 검정은 P0 5시드 전용이며 45시드 정본은 R33a(P0→P3 47건/32%·P2→P3 10건 유의성 반전, V41_F vs FV0 B500 -0.01579/-0.01998·SW +0.03921/+0.08176, Fn4 vs Fn1 B500 무유의 p=0.193, 마모 C-A Fn1/3b/4 무유의). V41_E CPU 지연(평균/p95/max): Fn1 0.959/1.127/1.726 · Fn2 4.718/8.504/12.413 · Fn4 6.790/11.105/16.904 ms(135/135 Q15 max 0.000129 mm). R33 풀 듀얼 GPU 인계 완료: Wave_V42.1(gpu0_a/b+gpu1_a, 6/150 완료·3 실행, stderr=0, W0002 s42 fn1_sw=0.3205·b500=0.2994; 주의: V42_1_D dro_eta=0.01 ESS=4.99 거의 ERM·fn2.cqr=split_cqr·V42_1_E 합성MLP Q15 점검). CPU Lab R33a: 2606.28598 Prop.2가 s_hat_gw 붕괴를 보정하나 W0011 마모 드리프트는 0.6720(-22.8pp)로 동시 붕괴. 문헌 V45(5,003/5,000/165 PDF/4,173p) · C34 6/6(138p): TEST=3(2004.11783, 2212.02781, 2306.16833), CITE=3, REJ=0. 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
