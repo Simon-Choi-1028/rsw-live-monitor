@@ -521,38 +521,43 @@ function renderCorpus7p(){
  const buildV42Table=(armObj,isV421)=>{
   const list=Object.entries(armObj||{}).filter(([,v])=>have(v?.done)&&v.done>0);
   if(!list.length)return '';
+  const maxPans=isV421?Math.max(0,...list.filter(([k])=>!/^V42_1_F_/.test(k)).map(([,x])=>(x.panels_done||[]).length)):0;
   const ab=list.map(([ak,v])=>{
    const isRetE=(!isV421)&&/^V42_E_/.test(ak);
    const isRetF=(!isV421)&&/^V42_F_/.test(ak);
    const isLiveE=isV421&&/^V42_1_E_/.test(ak);
    const isLiveF=isV421&&/^V42_1_F_/.test(ak);
+   const ep60Core=v.ep60_any_core_count||0, ep60Exp=v.ep60_by_route?.exp_head||0;
    const badges=(isRetE?' <span class="chip warn">비증류·비QAT</span>':'')+
-    (isLiveE?(v.distill_mode==='paired_C_teacher'?' <span class="chip good">결정론적 C증류·QAT</span>':' <span class="chip warn">자가증류·QAT</span>')+' <span class="chip warn">합성MLP Q15점검</span>':'')+
-    (isLiveF?' <span class="chip good">13경로 예측공간 앙상블</span> <span class="chip idle">150 분모 외</span>':'')+
+    (isLiveE?(v.distill_mode==='paired_C_teacher'?' <span class="chip good">결정론적 C증류·QAT</span>':' <span class="chip warn">자가증류·QAT</span>')+' <span class="chip warn">실제Q15점검(int64·exp클립12.5%)</span>':'')+
+    (isLiveF?' <span class="chip good">13경로 예측공간 앙상블</span> <span class="chip idle">150 분모 외</span>'+((v.panels_done||[]).length<maxPans?' <span class="chip warn">'+count((v.panels_done||[]).length)+'/'+count(maxPans)+'패널·미완주의</span>':''):'')+
     (have(v.ep1_count)&&v.ep1_count>0?' <span class="chip bad">ep=1 미수렴 '+count(v.ep1_count)+'건</span>':'')+
-    (isV421&&have(v.ep60_count)&&v.ep60_count>0?' <span class="chip warn">ep=60 상한 '+count(v.ep60_count)+'건</span>':'')+
+    (isV421&&(ep60Core>0||ep60Exp>0)?' <span class="chip warn" title="라우트별 ep=60 도달: '+esc(JSON.stringify(v.ep60_by_route||{}))+'">ep=60 코어'+count(ep60Core)+'·exp'+count(ep60Exp)+'</span>':'')+
+    (isV421&&have(v.bad_fn4_count)&&v.bad_fn4_count>0?' <span class="chip warn" title="라벨 패널 Fn4 SW MAE > 0.41 mm 단위 수">Fn4&gt;0.41 '+count(v.bad_fn4_count)+'건</span>':'')+
     (have(v.low_auc_count)&&v.low_auc_count>0?' <span class="chip bad">AUC&lt;0.60 '+count(v.low_auc_count)+'건</span>':'')+
     (have(v.pinned_fv0_count)&&v.pinned_fv0_count>0?' <span class="chip warn">FV0 고정 '+count(v.pinned_fv0_count)+'건</span>':'')+
     ((isRetF||(!isV421&&v.is_scalar_preview))?' <span class="chip warn">스칼라 평균 프리뷰'+(v.d_ep1_count?' · D ep=1 포함':'')+'</span>':'')+
     (have(v.dro_final_ess)?' <span class="chip warn" title="dro_eta=0.01 · l_fn2_vec 단독 적용 · use_shrink와 교란">ESS '+fmt(v.dro_final_ess,2)+'·거의ERM</span>':'');
    const cqrCov=v.cqr?.coverage;
    const cqrMin=v.cqr?.coverage_min;
+   const cqrNeg=v.cqr?.neg_pad_count||0;
    const cqrJudge=have(cqrMin)?cqrMin:cqrCov;
-   const cqrTitle=isV421&&v.cqr?' title="split_cqr(비확장) · min='+fmt(cqrMin,3)+' · max='+fmt(v.cqr.coverage_max,3)+' · 음수pad '+count(v.cqr.neg_pad_count)+'건"':'';
-   const cqrTxt=have(cqrMin)&&cqrMin<0.60?fmt(cqrCov,3)+' ('+fmt(cqrMin,3)+')':fmt(cqrCov,3);
+   const cqrTitle=isV421&&v.cqr?' title="split_cqr(비확장) · 판재균등 평균='+fmt(cqrCov,3)+' · min='+fmt(cqrMin,3)+' · max='+fmt(v.cqr.coverage_max,3)+' · 음수pad '+count(cqrNeg)+'건"':'';
+   const cqrTxt=isV421&&cqrNeg>0?fmt(cqrCov,3)+' ('+fmt(cqrMin,3)+'·음수'+count(cqrNeg)+')':(have(cqrMin)&&cqrMin<0.60?fmt(cqrCov,3)+' ('+fmt(cqrMin,3)+')':fmt(cqrCov,3));
    const cqrCell=isV421?(have(cqrCov)?'<td class="'+(cqrJudge<0.60?'bad-cell':cqrJudge<0.80?'warn':'good')+'"'+cqrTitle+'>'+cqrTxt+'</td>':'<td>—</td>'):'';
-   const pTag=Array.isArray(v.panels_done)&&v.panels_done.length?' <small class="sub">('+esc(v.panels_done.join(','))+')</small>':'';
+   const pTag=Array.isArray(v.panels_done)&&v.panels_done.length?' <small class="sub">('+esc(v.panels_done.map(p=>(isV421&&v.panel_seed_counts?.[p]>1?p+'×'+v.panel_seed_counts[p]:p)).join(','))+')</small>':'';
    return '<tr><td class="left">'+model(ak)+badges+pTag+'</td>'+
     '<td>'+count(v.done)+'</td><td>'+fmt(v.fn2_center_mae_macro)+'</td><td>'+fmt(v.fn2_radial_mae_macro)+'</td>'+
     '<td>'+fmt(v.fn2_map_rmse_macro)+'</td>'+cqrCell+'<td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>';
   }).join('');
   const labRows=list.filter(([,v])=>have(v.fn1_sw_mae_labeled)||have(v.fn1_b500_mae_labeled));
   const labPans=[...new Set(labRows.flatMap(([,v])=>(v.labeled_panels_done||v.panels_done||[]).filter(p=>p==='W0002'||p==='W0015'||p==='W0011')))].sort();
-  const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널(합집합 '+esc(labPans.join(',')||'—')+', 아키텍처별 완료 패널 상이·초기 시드 주의):</b> '+
+  const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널(합집합 '+esc(labPans.join(',')||'—')+', 아키텍처별 완료 패널 상이·판재균등 평균):</b> '+
    labRows.map(([ak,v])=>{const lp=(v.labeled_panels_done||[]).join(',');return esc(ak.split('_').slice(0,isV421?3:2).join('_'))+(lp?'['+esc(lp)+']':'')+' Fn1 SW '+fmt(v.fn1_sw_mae_labeled)+' · B500 '+fmt(v.fn1_b500_mae_labeled)+' · Fn3a '+fmt(v.fn3a_mae_labeled)+' · Fn3b '+fmt(v.fn3b_mae_labeled)+' · Fn4 SW '+fmt(v.fn4_sw_mae_labeled);}).join(' ｜ ')+'</small></div>':'';
-  const hdrs=isV421?['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Fn2 CQR','Elec3 AUROC','|Fn1−Fn3b|']:['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'];
-  return '<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>'+(isV421?'Wave V4.2.1 라이브 결과 프리뷰':'폐기 Wave V4.2 보존 기록 (15/150)')+'</b> <span class="chip '+(isV421?'run':'warn')+'">'+(isV421?('sig '+esc(w421.signature_short||'—')+' · P3: '+esc(w421.p3_async_status||'대기')+' · P1: '+esc(w421.p1_gate_reason||'—')):'5/5 W0003 붕괴 · 비교 보존용')+'</span></small><small>mm · W0001/W0003/W0009는 박리 라벨 NaN</small></div>'+
-   '<div class="scroll">'+table(hdrs,ab,'compact')+'</div>'+labHtml+'</div>';
+  const caveatHtml=isV421?'<div class="note" style="margin-top:4px"><small class="warn">주의: W0009 유효 355/500 · W0003 497/500(사후 QC 전용) · W0001 col-8 Q4.11 경계(13.99/16)·Fo OOD · W0011 Fn4 SW&gt;0.41 · 초기 시드 변동(A/W0001 s42→s1024 +48.1%)으로 P0 150단위 완주 전 우열 확정 금지.</small></div>':'';
+  const hdrs=isV421?['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Fn2 CQR','Elec3 AUROC(사후QC)','|Fn1−Fn3b|']:['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'];
+  return '<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>'+(isV421?'Wave V4.2.1 라이브 결과 프리뷰':'폐기 Wave V4.2 보존 기록 (15/150)')+'</b> <span class="chip '+(isV421?'run':'warn')+'">'+(isV421?('sig '+esc(w421.signature_short||'—')+' · P3: '+esc(w421.p3_async_status||'대기')+' · P1: '+esc(w421.p1_gate_reason||'—')):'5/5 W0003 붕괴 · 비교 보존용')+'</span></small><small>'+(isV421?'판재 균등 평균(mean_p mean_s) · mm · W0001/W0003/W0009 박리 NaN':'mm · W0001/W0003/W0009는 박리 라벨 NaN')+'</small></div>'+
+   '<div class="scroll">'+table(hdrs,ab,'compact')+'</div>'+labHtml+caveatHtml+'</div>';
  };
  const w421Html=buildV42Table(w421.arms,true);
  const w42RetNote=have(w42.done)&&w42.done>0?'<details class="note" style="margin-top:8px"><summary>폐기 Wave V4.2 보존 요약 ('+count(w42.done)+'/'+count(w42.total)+' · 활성 '+count(w42.active_worker_count)+' · '+esc(w42.retired_reason||'전환 완료')+')</summary>'+buildV42Table(w42.arms,false)+'</details>':'';
@@ -781,13 +786,13 @@ function renderGov(){
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 · V41_GRAND_REPORT Holm 검정은 P0 5시드 전용이며 45시드 정본은 R33a(P0→P3 47건/32%·P2→P3 10건 유의성 반전, Fn4 vs Fn1 B500 p=0.193). R34 라이브 Wave_V42.1('+(count(snap().campaigns?.wave_v42_1?.done))+'/'+(count(snap().campaigns?.wave_v42_1?.total))+' 완료·P0 ETA ~12/31 16:00 KST, gpu0_a+b 경합 1.75x): W0003 Elec3 5/5 AUROC=1.0000(사후 QC 전용·W0009 355/500), 7P fn2_map 전 아키텍처 개선(-1.95~-13.07%), Arm A W0002 s42 fn1_sw=0.3205·b500=0.2994(단일 시드 주의; D는 shrink+DRO 교란·ESS 4.99 거의 ERM, fn2.cqr 비확장 split_cqr·음수pad 0.380~0.474, E bs=64 BCE 열화). CPU Lab R34a: 실제 V41_E(135개)·V42_1_E(3개) 비시프트 int32 적합 30.0%/22.9%(백본 34~36b, exp_head 12.5% 클립; 실측 1,497타점 오버플로 0건), FP64 DRA 위반 0건(r=0 UB 0.0066 mm), Shishkin(r*=3.111) 전 예산 POD 완승(Remark 5.1 기각). 문헌 V46(5,115/5,112/171 PDF/4,358p) · C35 6/6(185p): TEST=3(2410.13115, 2302.07869, 2511.10025), CITE=1(2508.21493), REJ=2(2511.04576 LLM환각 20+). 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
+  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 · R35 라이브 Wave_V42.1('+(count(snap().campaigns?.wave_v42_1?.done))+'/'+(count(snap().campaigns?.wave_v42_1?.total))+' 완료·P0 ETA ~12/31 16:00~16:30 KST, gpu0_a+b 1.75x): 판재균등 집계 적용(H1 심슨역설 +30.4% 해소). W0011 s42 합류로 R34 5패널 잠정 "전 아키텍처 7P fn2_map 개선" 문구 철회(H2: 3P A가 W0011 0.0830·W0015 0.0757 및 라벨 5/6 지표 우위, E +2.36%, A/W0001 s42→s1024 +48.1%; P0 150단위 완주 전 우열 확정 금지). D shrink+DRO 교란(ESS 4.99 거의 ERM), fn2.cqr 비확장 split_cqr·음수pad(0.380~0.474), E bs=64 BCE 열화, W0009 355/500·W0003 497/500 사후 QC 전용. CPU Lab R35a: 지연 h=1~30 온라인 CP(2302.07869 평균 -6.11pp·S/D=5.63, 2410.13115 tan() W0002 5.5~7.3x 폭증; h=15 최적 nexCP(0.98)·MPID_noD 344B) 및 2511.10025 SVD-NO 6/6 정직한 기각(PlainMLP 0.00720/FNO1D 0.00753 우위). 문헌 V47(5,227/5,224/177 PDF/4,504p) · C36 6/6(146p): TEST=3(2106.08460, 2106.00170, 2212.11791), CITE=2(2612.29703 LUT 대체 기각, 2512.09165), REJ=1(2601.03668) · C35 2511.04576v3 LLM환각 20+ 영구차단. 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
   '<p class="note">'+esc(p2Txt)+'</p>'+
   '<details class="note" open><summary>Reviewer #2 방어용 생존 명제 원문 (Red-3 R'+esc(rTag)+')</summary><p>'+esc(clean(liveThesis))+'</p></details>');
- txt('tally','전체 '+count(t.total)+' · 미해결 '+count(t.open)+' · 관찰 중 '+count(t.open_watch)+(g.truncated?' · [일부 절단됨]':'')+(g.text_shortened?' · [본문 축약됨]':''));
+ txt('tally',(have(g.archived_total)&&g.archived_total>0?'활성 '+count(t.total)+regCap+' · R1~R20 아카이브 '+count(g.archived_total)+' (누적 '+count(g.cumulative_total)+')':'전체 '+count(t.total))+' · 미해결 '+count(t.open)+' · 관찰 중 '+count(t.open_watch)+(g.truncated?' · [일부 절단됨]':'')+(g.text_shortened?' · [본문 축약됨]':''));
  const entries=g.register||[];
  for(const [id,key,labels,title] of [['ledgerTeam','team_id',teamLabels,'전체 팀'],['ledgerStatus','status',statuses,'전체 상태']]){
   const choices=[...new Set(entries.map(r=>r[key]))];
@@ -815,7 +820,7 @@ function renderLedger(){
 function moreDebate(){debateLimit=debateLimit>10?10:Infinity;renderDebate()}
 function renderDebate(){
  const a=(gov().chronicle||[]).slice().sort((x,y)=>String(y.ts_kst).localeCompare(String(x.ts_kst)));
- const tot=gov().chronicle_total??a.length;txt('debateTally',tot?'('+count(tot)+'건)':'');
+ const tot=gov().chronicle_total??a.length, archTot=gov().archived_chronicle_total||0;txt('debateTally',tot?(archTot>0?'(활성 '+count(tot)+' · 아카이브 '+count(archTot)+' · 누적 '+count(tot+archTot)+'건)':'('+count(tot)+'건)'):'');
  el('debateMore').hidden=a.length<=10;txt('debateMore',debateLimit>10?'접기':'더 보기');
  put('debate',a.slice(0,debateLimit).map(r=>`<div class="record"><small>${esc(r.ts_kst)} · R${esc(r.round_id)} · ${esc(teamLabels[r.actor]||r.actor)}</small>
  <div>${esc(clean(r.event))}</div><p class="small">${esc(clean(r.summary_ko))}</p></div>`).join(''));
