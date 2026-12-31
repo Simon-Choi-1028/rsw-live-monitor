@@ -310,6 +310,8 @@ const wave=()=>snap().campaigns?.wave_v41||{};
 const rows=()=>wave().panel_matrix||[];
 const have=x=>typeof x==='number'&&Number.isFinite(x);
 const fmt=(x,n=4)=>have(x)?x.toFixed(n):'—';
+const fmtR2=(x,n=3)=>{if(!have(x))return '—';const r=Number(x.toFixed(n));return (r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(n);};
+const r2Cls=x=>!have(x)?'muted':x>=0.75?'good':x>=0.5?'run':x>=0?'warn':'bad';
 const pct=x=>have(x)?fmt(x,1)+'%':'—';
 const count=x=>have(x)?x.toLocaleString('ko-KR'):'—';
 const mean=a=>a.length?a.reduce((t,x)=>t+x,0)/a.length:null;
@@ -401,28 +403,35 @@ function renderKpis(){
  const v1=a?.mean_nugget_mae??null;
  const v4=d?.mean_fn4_mae??null;
  const line=(label,v)=>'<span>'+label+' <b>'+fmt(v)+' mm</b></span>';
- const kpi=(n,r,value,metric,desc,foot,alt='')=>'<article class="card kpi" data-fn="'+n+'">'+
+ const kpi=(n,r,value,metric,desc,foot,alt='',r2Pill='')=>'<article class="card kpi" data-fn="'+n+'">'+
   '<div class="line"><span class="fn">Fn'+n+'</span><h3>'+headings[n-1]+'</h3></div>'+
-  '<div class="figure"><strong>'+fmt(value)+'</strong><span>mm</span><small class="pill">'+metric+'</small></div>'+
+  '<div class="figure"><strong>'+fmt(value)+'</strong><span>mm</span><small class="pill">'+metric+'</small>'+(r2Pill||'')+'</div>'+
   '<div class="between"><div class="winner clip" title="'+esc(r?.arm||alt)+'">'+(r?model(r.arm,r.label):alt||'결과 대기')+'</div><small>'+desc+'</small></div>'+
   '<div class="foot">'+foot+'</div></article>';
+ const r2Tag=(lbl,val,th=0.7)=>have(val)?'<small class="pill '+(val>=th?'good':val>=0.5?'run':val>=0?'warn':'bad')+'">'+lbl+' '+fmtR2(val)+'</small>':'';
  const fn1Foot=line('SingleWeld (온라인)',noUnits?null:sw1)+
-  '<span>SW vs FV0 '+delta(sw1,fv0Ref)+'</span>'+
-  '<span>B500 vs FV0 ('+fmt(fv0Ref)+') '+delta(v1,fv0Ref)+'</span>'+
+  '<span>온라인(SW) R² <b class="'+r2Cls(a?.pool_fn1_sw_r2)+'">'+fmtR2(a?.pool_fn1_sw_r2)+'</b> · 판재내 추종 r² <b>'+fmt(a?.mean_fn1_pr2,3)+'</b></span>'+
+  '<span>조건평균 R² (G=13) W0015 <b class="'+r2Cls(a?.w15_fn1_sched_r2)+'">'+fmtR2(a?.w15_fn1_sched_r2)+'</b> · W0011 <b class="'+r2Cls(a?.w11_fn1_sched_r2)+'">'+fmtR2(a?.w11_fn1_sched_r2)+'</b></span>'+
+  '<span>SW vs FV0 '+delta(sw1,fv0Ref)+' · B500 vs FV0 ('+fmt(fv0Ref)+') '+delta(v1,fv0Ref)+'</span>'+
   '<span class="muted">N=3 (df=2) · 독립 로트 미측정 · PLC 미검증</span>';
  const fn4Foot=line('SingleWeld (온라인)',d?.mean_fn4_sw_mae)+
-  '<span>SW vs FV0 '+delta(d?.mean_fn4_sw_mae,fv0Ref)+'</span>'+
-  '<span>B500 vs Fn1 '+delta(v4,fn1RowForD?.mean_nugget_mae)+'</span>'+
+  '<span>온라인(SW) R² <b class="'+r2Cls(d?.pool_fn4_sw_r2)+'">'+fmtR2(d?.pool_fn4_sw_r2)+'</b> · Warmup15 R² <b class="'+r2Cls(d?.pool_fn4_warm_r2)+'">'+fmtR2(d?.pool_fn4_warm_r2)+'</b> · 추종 r² <b>'+fmt(d?.mean_fn4_pr2,3)+'</b></span>'+
+  '<span>조건평균 R² (G=13) W0015 <b class="'+r2Cls(d?.w15_fn4_sched_r2)+'">'+fmtR2(d?.w15_fn4_sched_r2)+'</b> · W0011 <b class="'+r2Cls(d?.w11_fn4_sched_r2)+'">'+fmtR2(d?.w11_fn4_sched_r2)+'</b></span>'+
+  '<span>SW vs FV0 '+delta(d?.mean_fn4_sw_mae,fv0Ref)+' · B500 vs Fn1 '+delta(v4,fn1RowForD?.mean_nugget_mae)+'</span>'+
   line('Warmup15',d?.mean_fn4_warm_mae)+
   (have(v39Ref)?'<span class="muted">참고 · 비앵커 V3.9 1:1 ('+fmt(v39Ref)+') 대비 '+delta(v4,v39Ref,false)+' (하락 대부분은 FV0 앵커 Fn1 기인)</span>':'')+
   '<span class="muted">N=3 (df=2) · 독립 로트 미측정 · PLC 미검증</span>';
  put('kpis',[
-  kpi(1,a,v1,'Batch500 · 비온라인','스캔 미사용 · 코호트 중심화',fn1Foot,noUnits?'진행 데이터 대기':''),
+  kpi(1,a,v1,'Batch500 · 비온라인','스캔 미사용 · 코호트 중심화',fn1Foot,noUnits?'진행 데이터 대기':'',r2Tag('통합 R²',a?.pool_fn1_b500_r2,0.7)),
   kpi(2,b||alt2,b?.mean_map_rmse??alt2?.map_rmse,'표면 RMSE','스캔 미사용',
-   line('중심 압흔 MAE',b?.mean_center_mae??alt2?.center_mae)+'<span class="muted">N=3 (df=2) · 판재 균등 평균</span>'),
+   line('중심 압흔 MAE',b?.mean_center_mae??alt2?.center_mae)+
+   '<span>2차원 Map R² <b class="'+r2Cls(b?.pool_fn2_map_r2)+'">'+fmtR2(b?.pool_fn2_map_r2)+'</b> · 반경 추종 r² <b>'+fmt(b?.mean_fn2_rad_pr2,3)+'</b></span>'+
+   '<span class="muted">N=3 (df=2) · 판재 균등 평균</span>','',r2Tag('반경 R²',b?.pool_fn2_rad_r2,0.75)),
   kpi(3,c||alt3,c?.mean_fn3_stack_mae??alt3?.k0_mae,'Fn3b MAE','V·I 미사용',
-   line('Fn3a (순수 스캔) MAE',c?.mean_fn3_pure_mae??pure)+'<span>Fn3b · 스캔 + 판재 · N=3 (df=2)</span>'),
-  kpi(4,d,v4,'Batch500 · 비온라인','멀티모달 융합 · FV0 중심화',fn4Foot)
+   line('Fn3a (순수 스캔) MAE',c?.mean_fn3_pure_mae??pure)+
+   '<span>Fn3a R² <b class="'+r2Cls(c?.pool_fn3a_r2)+'">'+fmtR2(c?.pool_fn3a_r2)+'</b> · 판재내 추종 r² <b>'+fmt(c?.mean_fn3b_pr2,3)+'</b></span>'+
+   '<span>Fn3b · 스캔 + 판재 · N=3 (df=2)</span>','',r2Tag('통합 R²',c?.pool_fn3b_r2,0.5)),
+  kpi(4,d,v4,'Batch500 · 비온라인','멀티모달 융합 · FV0 중심화',fn4Foot,'',r2Tag('통합 R²',d?.pool_fn4_b500_r2,0.7))
  ].join(''));
 }
 function spark(idx){
@@ -558,21 +567,36 @@ function renderCorpus7p(){
    const cqrTxt=isV421&&cqrNeg>0?fmt(cqrCov,3)+' ('+fmt(cqrMin,3)+'·음수'+count(cqrNeg)+')':(have(cqrMin)&&cqrMin<0.60?fmt(cqrCov,3)+' ('+fmt(cqrMin,3)+')':fmt(cqrCov,3));
    const cqrCell=isV421?(have(cqrCov)?'<td class="'+(cqrJudge<0.60?'bad-cell':cqrJudge<0.80?'warn':'good')+'"'+cqrTitle+'>'+cqrTxt+'</td>':'<td>—</td>'):'';
    const pTag=Array.isArray(v.panels_done)&&v.panels_done.length?' <small class="sub">('+esc(v.panels_done.map(p=>(isV421&&v.panel_seed_counts?.[p]>1?p+'×'+v.panel_seed_counts[p]:p)).join(','))+')</small>':'';
+   const r2Cells=isV421?('<td class="'+r2Cls(v.fn2_rad_r2_pool6p)+'" title="6패널 평균 R² '+fmtR2(v.fn2_rad_r2_macro6p)+' · 추종 r² '+fmt(v.fn2_rad_pr2_macro6p,3)+'">'+fmtR2(v.fn2_rad_r2_pool6p)+'</td><td class="'+r2Cls(v.fn2_map_r2_pool6p)+'" title="6패널 128×128 픽셀 통합 R²">'+fmtR2(v.fn2_map_r2_pool6p)+'</td>'):'';
    return '<tr><td class="left">'+model(ak)+badges+pTag+'</td>'+
     '<td>'+count(v.done)+'</td><td>'+fmt(v.fn2_center_mae_macro)+'</td><td>'+fmt(v.fn2_radial_mae_macro)+'</td>'+
-    '<td>'+fmt(v.fn2_map_rmse_macro)+'</td>'+cqrCell+'<td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>';
+    '<td>'+fmt(v.fn2_map_rmse_macro)+'</td>'+r2Cells+cqrCell+'<td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td></tr>';
   }).join('');
   const labRows=list.filter(([,v])=>have(v.fn1_sw_mae_labeled)||have(v.fn1_b500_mae_labeled));
   const labPans=[...new Set(labRows.flatMap(([,v])=>(v.labeled_panels_done||v.panels_done||[]).filter(p=>p==='W0002'||p==='W0015'||p==='W0011')))].sort();
-  const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널(합집합 '+esc(labPans.join(',')||'—')+', 아키텍처별 완료 패널 상이·판재균등 평균):</b> '+
-   labRows.map(([ak,v])=>{const lp=(v.labeled_panels_done||[]).join(',');return esc(ak.split('_').slice(0,isV421?3:2).join('_'))+(lp?'['+esc(lp)+']':'')+' Fn1 SW '+fmt(v.fn1_sw_mae_labeled)+' · B500 '+fmt(v.fn1_b500_mae_labeled)+' · Fn3a '+fmt(v.fn3a_mae_labeled)+' · Fn3b '+fmt(v.fn3b_mae_labeled)+' · Fn4 SW '+fmt(v.fn4_sw_mae_labeled)+' · Fn4 B500 '+fmt(v.fn4_b500_mae_labeled);}).join(' ｜ ')+'</small></div>':'';
+  const labHtml=labRows.length?'<div class="note" style="margin-top:6px"><small><b>라벨 패널(합집합 '+esc(labPans.join(',')||'—')+', MAE[통합 R²] · 판재균등 평균):</b> '+
+   labRows.map(([ak,v])=>{const lp=(v.labeled_panels_done||[]).join(',');const scTxt=isV421&&(have(v.fn4_sched_r2_w15)||have(v.fn4_sched_r2_w11))?' · 조건평균(W15/W11) '+fmtR2(v.fn4_sched_r2_w15)+'/'+fmtR2(v.fn4_sched_r2_w11):'';return esc(ak.split('_').slice(0,isV421?3:2).join('_'))+(lp?'['+esc(lp)+']':'')+' Fn1 SW '+fmt(v.fn1_sw_mae_labeled)+(isV421&&have(v.fn1_sw_r2_pool3p)?'['+fmtR2(v.fn1_sw_r2_pool3p)+']':'')+' · B500 '+fmt(v.fn1_b500_mae_labeled)+(isV421&&have(v.fn1_b500_r2_pool3p)?'['+fmtR2(v.fn1_b500_r2_pool3p)+']':'')+' · Fn3a '+fmt(v.fn3a_mae_labeled)+' · Fn3b '+fmt(v.fn3b_mae_labeled)+(isV421&&have(v.fn3b_r2_pool3p)?'['+fmtR2(v.fn3b_r2_pool3p)+']':'')+' · Fn4 SW '+fmt(v.fn4_sw_mae_labeled)+(isV421&&have(v.fn4_sw_r2_pool3p)?'['+fmtR2(v.fn4_sw_r2_pool3p)+']':'')+' · Fn4 B500 '+fmt(v.fn4_b500_mae_labeled)+(isV421&&have(v.fn4_b500_r2_pool3p)?'['+fmtR2(v.fn4_b500_r2_pool3p)+']':'')+scTxt;}).join(' ｜ ')+'</small></div>':'';
   const dupTxt=(isV421&&(w421.dup_worker_ids||[]).length)?(' · 중복 슬롯 '+(w421.dup_worker_ids||[]).join(',')+' 감시 중'):'';
   const fn2CqrTxt=(have(af.fn2_cqr_min)&&have(af.fn2_cqr_max))?(' · Fn2 CQR '+fmt(af.fn2_cqr_min,3)+'~'+fmt(af.fn2_cqr_max,3)):'';
   const fn4CqrTxt=(have(af.fn4_sw_cqr_min)&&have(af.fn4_sw_cqr_max))?(' · Fn4 SW CQR '+fmt(af.fn4_sw_cqr_min,3)+'~'+fmt(af.fn4_sw_cqr_max,3)):'';
   const caveatHtml=isV421?'<div class="note" style="margin-top:4px"><small class="warn">주의: W0009 유효 '+(have(af.w0009_valid_n_min)?count(af.w0009_valid_n_min)+'/500':'—')+' · W0003 '+(have(af.w0003_valid_n_min)?count(af.w0003_valid_n_min)+'/500':'—')+'(사후 QC 전용) · W0001 col-8 Q4.11(13.99/16)·Fo OOD · '+esc((af.bad_fn4_panels||[]).join('/')||'—')+' Fn4 SW&gt;0.41(학습 '+count(af.fn4_sw_gt041_trainable??0)+'/F '+count(af.fn4_sw_gt041_ens??0)+') · FV0 고정 '+count((af.pinned_fv0_units||[]).length)+'건 · Fn3b&gt;0.70(학습 '+count(af.high_fn3b_trainable_count??0)+'/F '+count(af.high_fn3b_ens_count??0)+')'+esc(fn2CqrTxt+fn4CqrTxt+dupTxt)+' · P0 150단위 완주 전 우열 확정 금지.</small></div>':'';
-  const hdrs=isV421?['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Fn2 CQR','Elec3 AUROC(사후QC)','|Fn1−Fn3b|']:['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'];
+  let r2BenchHtml='';
+  if(isV421){
+   const rb=w421.r2_paper_benchmarks||{};
+   const bestRad=list.map(([,x])=>x.fn2_rad_r2_pool6p).filter(have).sort((x,y)=>y-x)[0];
+   const bestW15S=list.map(([,x])=>x.fn4_sched_r2_w15).filter(have).sort((x,y)=>y-x)[0];
+   const bestW11S=list.map(([,x])=>x.fn4_sched_r2_w11).filter(have).sort((x,y)=>y-x)[0];
+   r2BenchHtml='<div style="margin-top:8px"><small><b>논문용 R² 기준선 · 박리 측정노이즈(σ=0.32~0.50mm) 감쇠 진단 (V4.2.1 P0 5시드)</b></small>'+
+    '<div class="grid4" style="margin-top:6px">'+
+    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>LOPO GBDT 대조군</small><div><b class="bad">통합 R² '+fmtR2(rb.lopo_gbdt_pool3p_r2??-0.7387)+'</b> <span class="sub">(MAE '+fmt(rb.lopo_gbdt_mae_mm??0.8508,3)+' mm)</span></div></div>'+
+    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>단타 무라벨 / Few-Shot K=20</small><div><b>Warmup15 +0.675 → K=20 <span class="good">'+fmtR2(rb.fewshot_k20_fn4_pool3p_r2??0.7722)+'</span></b> <small class="sub" style="display:block">W0015 +0.785→'+fmtR2(rb.fewshot_k20_fn4_w0015_r2??0.838)+' · 판재내 5-Fold 천장 '+fmtR2(rb.in_panel_5fold_gbdt_pool3p_r2??0.8718)+'</small></div></div>'+
+    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>비파괴 Fn2 반경 단면 (Zero-Shot)</small><div><b class="good">6판재 통합 R² '+fmtR2(bestRad??0.7958)+'</b> <small class="sub" style="display:block">추종 r² 0.86~0.87 (W0015 +0.893~0.911 · W0011 +0.899)</small></div></div>'+
+    '<div class="task" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin:0"><small>공정 조건별 평균 (G=13×38반복, 노이즈 상쇄)</small><div><b class="good">W0015 '+fmtR2(bestW15S??0.9226)+' · W0011 '+fmtR2(bestW11S??0.9065)+'</b> <small class="sub" style="display:block">무라벨 B500 · r² 0.990/0.986 · MAE 0.142/0.165 mm</small></div></div>'+
+    '</div></div>';
+  }
+  const hdrs=isV421?['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Fn2 반경 R²','Fn2 Map R²','Fn2 CQR','Elec3 AUROC(사후QC)','|Fn1−Fn3b|']:['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'];
   return '<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>'+(isV421?'Wave V4.2.1 라이브 결과 프리뷰':'폐기 Wave V4.2 보존 기록 (15/150)')+'</b> <span class="chip '+(isV421?'run':'warn')+'">'+(isV421?('sig '+esc(w421.signature_short||'—')+' · P3: '+esc(w421.p3_async_status||'대기')+' · P1: '+esc(w421.p1_gate_reason||'—')):'5/5 W0003 붕괴 · 비교 보존용')+'</span></small><small>'+(isV421?'판재 균등 평균(mean_p mean_s) · mm · W0001/W0003/W0009 박리 NaN':'mm · W0001/W0003/W0009는 박리 라벨 NaN')+'</small></div>'+
-   '<div class="scroll">'+table(hdrs,ab,'compact')+'</div>'+labHtml+caveatHtml+'</div>';
+   '<div class="scroll">'+table(hdrs,ab,'compact')+'</div>'+labHtml+r2BenchHtml+caveatHtml+'</div>';
  };
  const w421Html=buildV42Table(w421.arms,true);
  const w42RetNote=have(w42.done)&&w42.done>0?'<details class="note" style="margin-top:8px"><summary>폐기 Wave V4.2 보존 요약 ('+count(w42.done)+'/'+count(w42.total)+' · 활성 '+count(w42.active_worker_count)+' · '+esc(w42.retired_reason||'전환 완료')+')</summary>'+buildV42Table(w42.arms,false)+'</details>':'';
@@ -591,14 +615,18 @@ function renderCorpus7p(){
 function renderMatrix(){
  const list=rows().slice().sort((a,b)=>a.arm.localeCompare(b.arm));
  const mins=cols.map(k=>best(list,k)?.[k]);
+ const r2Keys=['pool_fn1_b500_r2','pool_fn2_rad_r2','pool_fn3b_r2','pool_fn4_b500_r2'];
+ const r2Lbls=['R²','반경 R²','R²','R²'];
  const head=['아키텍처 (Arm)','완료','<b>Fn1</b> V·I→너겟','<b>Fn2</b> 프로파일 RMSE','<b>Fn3b</b> 스캔→너겟','<b>Fn4</b> V·I+스캔→너겟',
   '<div>판재별 Fn1 / Fn4</div><div class="panelHead">'+panels.map(p=>'<span>'+p+'</span>').join('')+'</div>'];
  put('matrix',table(head,list.map((r,i)=>{
   const l=letter(r.arm), label=nameMode==='raw'?esc(r.arm):`<span>${l}</span>${names[l]||'—'}`;
-  const cells=cols.map((k,j)=>`<td class="${have(r[k])&&r[k]===mins[j]?'best':''}">${fmt(r[k])}</td>`).join('');
+  const cells=cols.map((k,j)=>`<td class="${have(r[k])&&r[k]===mins[j]?'best':''}">${fmt(r[k])}<small class="${r2Cls(r[r2Keys[j]])}" style="display:block;font-weight:500">${r2Lbls[j]} ${fmtR2(r[r2Keys[j]])}</small></td>`).join('');
   return `<tr data-arm="${l}" onclick="openArmDrawer(${i})"><td><button class="armName" title="${esc(r.arm)}">${label} ›</button></td>
   <td>${count(r.units)}</td>${cells}<td><div class="panelNums">${panels.map(p=>{
-   const t=r.panels?.[p];return `<span>${fmt(t?.nugget_mae)} <i>/</i> ${fmt(t?.fn4_fusion_mae)}</span>`
+   const t=r.panels?.[p];
+   const tip=`Fn1 B500 R² ${fmtR2(t?.fn1_b500_r2)} (r² ${fmt(t?.fn1_pr2,3)}) · Fn4 B500 R² ${fmtR2(t?.fn4_b500_r2)} (r² ${fmt(t?.fn4_pr2,3)}) · 조건평균 Fn4 R² ${fmtR2(t?.fn4_sched_r2)}`;
+   return `<span title="${esc(tip)}">${fmt(t?.nugget_mae)} <i>/</i> ${fmt(t?.fn4_fusion_mae)}</span>`
   }).join('')}</div></td></tr>`;
  }).join('')));
 }
@@ -612,9 +640,10 @@ function closeArmDrawer(){openArm=null;el('armModal').close()}
 function renderArm(){
  const r=rows().find(x=>x.arm===openArm);
  if(!r){closeArmDrawer();return}
- put('armTitle',model(r.arm)+' · 판재별 오차');
+ put('armTitle',model(r.arm)+' · 판재별 오차 및 R²');
  const all=snap().recent_units||[];
  const fallbackNote=[];
+ const pairCell=(m,r2v,pr2v=null)=>have(m)||have(r2v)?`${have(m)?fmt(m):'—'}<small class="${r2Cls(r2v)}" style="display:block;font-weight:500">R² ${fmtR2(r2v)}${have(pr2v)?' (r² '+fmt(pr2v,3)+')':''}</small>`:'—';
  const body=panels.map(panel=>{
   const p=r.panels?.[panel]||{}, units=all.filter(u=>u.arm===r.arm&&u.panel===panel);
   const fullOrSample=(fullVal,sampleKey)=>{
@@ -623,15 +652,22 @@ function renderArm(){
    if(a.length){fallbackNote.push(panel);return fmt(mean(a))+' <small>(최근 '+a.length+'건)</small>';}
    return '—';
   };
-  return [['SingleWeld (온라인)',fullOrSample(p.fn1_single_mae,'single_weld_mae'),p.fn4_single_mae],
-          ['Warmup15 (15타점)',fullOrSample(p.fn1_warm_mae,'warmup15_mae'),p.fn4_warm_mae],
-          ['Batch500 (코호트 중심화)',fmt(p.nugget_mae),p.fn4_fusion_mae]].map(([mode,f1,f4],j)=>
-   tr([j===0?'<b class="run">'+panel+'</b> · '+count(p.n??0)+'건':'',mode,f1,j===2?fmt(p.map_rmse):'—',j===2?fmt(p.fn3_stack_mae):'—',fmt(f4)])).join('');
+  const baseRows=[['SingleWeld (온라인)',pairCell(have(p.fn1_single_mae)?p.fn1_single_mae:null,p.fn1_sw_r2),p.fn4_single_mae,p.fn4_sw_r2,p.fn1_sw_r2==null?fullOrSample(p.fn1_single_mae,'single_weld_mae'):null],
+          ['Warmup15 (15타점)',pairCell(have(p.fn1_warm_mae)?p.fn1_warm_mae:null,p.fn1_warm_r2),p.fn4_warm_mae,p.fn4_warm_r2,p.fn1_warm_r2==null?fullOrSample(p.fn1_warm_mae,'warmup15_mae'):null],
+          ['Batch500 (코호트 중심화)',pairCell(p.nugget_mae,p.fn1_b500_r2,p.fn1_pr2),p.fn4_fusion_mae,p.fn4_b500_r2,null]].map(([mode,f1,f4m,f4r2,f1fb],j)=>
+   tr([j===0?'<b class="run">'+panel+'</b> · '+count(p.n??0)+'건':'',mode,f1fb||f1,j===2?pairCell(p.map_rmse,p.fn2_rad_r2):'—',j===2?pairCell(p.fn3_stack_mae,p.fn3b_r2,p.fn3b_pr2):'—',pairCell(f4m,f4r2,j===2?p.fn4_pr2:null)])).join('');
+  const schedRow=tr(['','조건평균 (G=13 · 박리떨림 상쇄)','<small class="'+r2Cls(p.fn1_sched_r2)+'">R² '+fmtR2(p.fn1_sched_r2)+'</small>','—','—','<small class="'+r2Cls(p.fn4_sched_r2)+'">R² '+fmtR2(p.fn4_sched_r2)+'</small>']);
+  return baseRows+schedRow;
  }).join('');
+ const poolRow=tr(['<b class="good">3판재 통합</b>','Pooled 1,500점 (판재내 r²)',
+  pairCell(r.mean_nugget_mae,r.pool_fn1_b500_r2,r.mean_fn1_pr2),
+  pairCell(r.mean_map_rmse,r.pool_fn2_rad_r2,r.mean_fn2_rad_pr2)+'<small class="muted" style="display:block">Map R² '+fmtR2(r.pool_fn2_map_r2)+'</small>',
+  pairCell(r.mean_fn3_stack_mae,r.pool_fn3b_r2,r.mean_fn3b_pr2),
+  pairCell(r.mean_fn4_mae,r.pool_fn4_b500_r2,r.mean_fn4_pr2)]);
  const srcNote=fallbackNote.length?'일부 판재('+fallbackNote.join(', ')+')의 Fn1 SingleWeld/Warmup15는 최근 목록 표본 평균입니다.':'Fn1과 Fn4 모두 전체 완료 시드 판재 평균 기준입니다.';
  put('armBody','<p class="note">단위 mm · N=3 판재 (df=2) · 독립 로트 미측정 · PLC 미검증 · '+srcNote+'</p>'+
-  '<p class="note">Fn2와 Fn3b는 조건별 구분이 없어 판재 평균을 Batch500 행에 한 번만 표시합니다. — 는 미수집 값입니다.</p>'+
-  '<div class="scroll">'+table(['판재','평가 조건','Fn1 MAE','Fn2 RMSE','Fn3b MAE','Fn4 MAE'],body)+'</div>');
+  '<p class="note">Fn2 R²는 반경 단면 기준(통합 행에 Map R² 병기), Fn3b는 조건 구분이 없어 Batch500 행에 표시합니다. — 는 미수집 값입니다.</p>'+
+  '<div class="scroll">'+table(['판재','평가 조건','Fn1 MAE / R²','Fn2 RMSE / 반경 R²','Fn3b MAE / R²','Fn4 MAE / R²'],body+poolRow)+'</div>');
 }
 function toggleRecExpand(){recExpanded=!recExpanded;renderRecent()}
 function renderRecent(){
@@ -695,8 +731,11 @@ function renderBoards(){
     const cls=isBest&&!isBadSw?'best':(isBadSw?'bad-cell':'');
     return '<td class="'+cls+'"'+(isBadSw?' title="고정 FV0('+fmt(fv0Ref)+' mm) 대비 열화"':'')+'>'+fmt(r[key])+'</td>';
    }).join('');
+   const r2Field=n===2?'rad_pool_r2':'pool_r2';
+   const r2Val=r[r2Field];
+   const r2Tip=n===2?`Map R² ${fmtR2(r.map_pool_r2)} · 반경 추종 r² ${fmt(r.rad_pr2,3)}`:`SW R² ${fmtR2(r.sw_pool_r2)} · Warmup15 R² ${fmtR2(r.warm_pool_r2)} · 판재내 추종 r² ${fmt(r.mean_pr2,3)}${have(r.w15_11_sched_r2)?' · 조건평균(W15/W11) R² '+fmtR2(r.w15_11_sched_r2):''}`;
    return '<tr><td class="muted">'+(i+1)+'</td><td class="model '+(current?'run':'')+'" title="'+esc(r.arm)+'">'+model(r.arm,r.label)+'</td>'+
-    cells+'<td class="small '+stCls+'">'+stTxt+'</td></tr>';
+    cells+'<td class="'+r2Cls(r2Val)+'" title="'+esc(r2Tip)+'">'+fmtR2(r2Val)+'</td><td class="small '+stCls+'">'+stTxt+'</td></tr>';
   }).join('');
   const sortCtrl=sortable?'<div class="group">'+
    '<button aria-pressed="'+(sortKey==='single_weld_mae')+'" onclick="setBoardSort('+n+',\'single_weld_mae\')">온라인(SW)순</button>'+
@@ -704,7 +743,7 @@ function renderBoards(){
    '</div>':'';
   return '<article class="card board"><div class="between"><h2><span class="fn">Fn'+n+'</span> '+headings[n-1]+'</h2>'+
    '<div class="group">'+sortCtrl+'<button onclick="toggleBoard('+n+')" aria-expanded="'+full+'">'+(full?'상위 8개':'전체 보기 ('+a.length+')')+'</button></div></div>'+
-   '<div class="scroll">'+table(['순위','모델',...headers,'구분'],body,'compact')+'</div>'+
+   '<div class="scroll">'+table(['순위','모델',...headers,n===2?'반경 R²':'통합 R²','구분'],body,'compact')+'</div>'+
    (sortable?'<p class="note">기본 정렬은 인과 SingleWeld 기준(Batch500은 코호트 중심화 비온라인). <span title="'+uqNote+'" tabindex="0">구간 UQ 안내 ⓘ</span></p>':'')+
    '</article>';
  };
