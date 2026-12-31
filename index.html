@@ -475,9 +475,9 @@ function renderProgress(){
   const extra=key==='wave_v42_1'
    ? `<div><small>P3 비동기 · P1 게이트</small><b>${esc(w.p3_async_status||'대기')} · ${esc(w.p1_gate_reason||'—')}</b></div>`
    : `<div><small>전환 상태</small><b>폐기 (V4.2.1 대체)</b></div>`;
-  const dupIds=w.dup_worker_ids||[];
-  const dupBanner=(key==='wave_v42_1'&&(w.claimed_vs_slots_mismatch||dupIds.length||w.claim_scan_ok===false))
-   ? `<div class="note"><span class="chip bad" style="white-space:normal;overflow-wrap:anywhere">${w.claim_scan_ok===false?'락 스캔 실패 · ':''}슬롯 불일치/중복: ${esc(dupIds.join(', ')||'감지')} (claimed ${count(w.claimed)} · lock ${count(w.live_claim_count??w.claimed)} vs slots ${count(sl.length)} · VRAM ${fmt((w.live_gpu_frac_with_dups||{})['0']??gf['0']??0,2)}/0.86 · 단위 경계까지 무간섭 감시)</span></div>`
+  const dupIds=w.dup_worker_ids||[], unkIds=w.unknown_worker_ids||[];
+  const dupBanner=(key==='wave_v42_1'&&(w.claimed_vs_slots_mismatch||dupIds.length||unkIds.length||w.claim_scan_ok===false))
+   ? `<div class="note"><span class="chip bad" style="white-space:normal;overflow-wrap:anywhere">${w.claim_scan_ok===false?'락 스캔 실패 · ':''}슬롯 불일치/중복: ${esc([...dupIds,...unkIds.map(x=>'unknown:'+x)].join(', ')||'감지')} (claimed ${count(w.claimed)} · lock ${count(w.live_claim_count??w.claimed)} vs slots ${count(sl.length)} · VRAM ${fmt((w.live_gpu_frac_with_dups||{})['0']??gf['0']??0,2)}/0.86 · 단위 경계까지 무간섭 감시)</span></div>`
    : '';
   put('progress',progress('전체 진행 ('+esc(w.phase||'P0_5seed')+')',w.done,w.total)+
    progress('실행 중 (claimed) · 대기 '+count(w.pending),w.claimed,w.total)+
@@ -535,14 +535,16 @@ function renderCorpus7p(){
    const isLiveF=isV421&&/^V42_1_F_/.test(ak);
    const ep60Core=v.ep60_count||0, ep60Any=v.ep60_any_core_count||0, ep60Exp=v.ep60_by_route?.exp_head||0;
    const fLag=(v.panels_done||[]).length<maxPans||Boolean(af.f_seed_lag)||Boolean(af.f_orphan_count);
-   const fLagTxt=((v.panels_done||[]).length<maxPans
-    ? count((v.panels_done||[]).length)+'/'+count(maxPans)+'패널·미완주의'
-    : (af.f_lag_missing>0?'시드지연 -'+count(af.f_lag_missing)+'건(C∩D대비)':''))+(af.f_orphan_count>0?' · 고아 '+count(af.f_orphan_count)+'건':'');
+   const fLagParts=[];
+   if((v.panels_done||[]).length<maxPans)fLagParts.push(count((v.panels_done||[]).length)+'/'+count(maxPans)+'패널·미완주의');
+   if(af.f_lag_missing>0)fLagParts.push('시드지연 -'+count(af.f_lag_missing)+'건(C∩D대비)');
+   if(af.f_orphan_count>0)fLagParts.push('고아 '+count(af.f_orphan_count)+'건');
+   const fLagTxt=fLagParts.join(' · ');
    const badges=(isRetE?' <span class="chip warn">비증류·비QAT</span>':'')+
-    (isLiveE?(v.distill_mode==='paired_C_teacher'?' <span class="chip good">결정론적 C증류·QAT</span>':(!v.distill_mode?' <span class="chip warn">미확인·QAT</span>':' <span class="chip warn">자가증류·QAT</span>'))+' <span class="chip warn">실제Q15점검(int64'+(v.gs8_req_count>0?'·gs>=8':'')+')</span>':'')+
+    (isLiveE?(v.distill_mode==='paired_C_teacher'?' <span class="chip good">결정론적 C증류·QAT</span>':(!v.distill_mode?' <span class="chip warn">미확인·QAT</span>':(String(v.distill_mode).includes(',')?' <span class="chip warn">혼합·QAT</span>':' <span class="chip warn">자가증류·QAT</span>')))+' <span class="chip warn">실제Q15점검(int64'+(v.gs8_req_count>0?'·gs>=8':'')+')</span>':'')+
     (isLiveF?' <span class="chip good">13경로 예측공간 앙상블</span> <span class="chip idle">150 분모 외</span>'+(fLag?' <span class="chip warn">'+fLagTxt+'</span>':''):'')+
     (have(v.ep1_count)&&v.ep1_count>0?' <span class="chip bad">ep=1 미수렴 '+count(v.ep1_count)+'건</span>':'')+
-    (isV421&&(ep60Core>0||ep60Any>0||ep60Exp>0)?' <span class="chip warn" title="코어>=2: '+count(ep60Core)+' · any_core: '+count(ep60Any)+' · 라우트별 ep=60: '+esc(JSON.stringify(v.ep60_by_route||{}))+'">ep=60 코어'+count(ep60Core)+'·exp'+count(ep60Exp)+'</span>':'')+
+    (isV421&&(ep60Core>0||ep60Any>0||ep60Exp>0)?' <span class="chip warn" title="코어>=2: '+count(ep60Core)+' · any_core: '+count(ep60Any)+' · 라우트별 ep=60: '+esc(JSON.stringify(v.ep60_by_route||{}))+'">ep=60 코어'+count(ep60Core)+'·any'+count(ep60Any)+'·exp'+count(ep60Exp)+'</span>':'')+
     (isV421&&have(v.bad_fn4_count)&&v.bad_fn4_count>0?' <span class="chip warn" title="라벨 패널 Fn4 SW MAE > 0.41 mm 단위 수">Fn4&gt;0.41 '+count(v.bad_fn4_count)+'건</span>':'')+
     (have(v.low_auc_count)&&v.low_auc_count>0?' <span class="chip bad">AUC&lt;0.60 '+count(v.low_auc_count)+'건</span>':'')+
     (have(v.pinned_fv0_count)&&v.pinned_fv0_count>0?' <span class="chip warn">FV0 고정 '+count(v.pinned_fv0_count)+'건</span>':'')+
@@ -805,10 +807,10 @@ function renderGov(){
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 · R39 라이브 Wave_V42.1('+count(w421g.done)+'/'+count(w421g.total)+' 완료, claimed='+count(w421g.claimed)+dupAlertTxt+'): 판재균등·집합차(C∩D−F 누락 '+count(afg.f_lag_missing??0)+'/고아 '+count(afg.f_orphan_count??0)+') 연동. '+
-  '라이브 병리: FV0 고정 '+count((afg.pinned_fv0_units||[]).length)+'건'+pinMinTxt+', Fn3b>0.70(학습 '+count(afg.high_fn3b_trainable_count??0)+'/F '+count(afg.high_fn3b_ens_count??0)+'), Fn4 SW>0.41('+(afg.bad_fn4_panels||[]).join('/')+') 학습 '+count(afg.fn4_sw_gt041_trainable??0)+'/F '+count(afg.fn4_sw_gt041_ens??0)+', ep60 코어>=2 '+count(afg.ep60_core_ge2??0)+'건, Fn2 CQR '+fn2CqrRange+'(음수q90 '+count(afg.fn2_cqr_neg_pad??0)+'·전체 '+count(afg.cqr_neg_pad_total??0)+'), Fn4 SW CQR '+fn4CqrRange+', W0009 '+(have(afg.w0009_valid_n_min)?count(afg.w0009_valid_n_min)+'/500':'—')+'·W0003 '+(have(afg.w0003_valid_n_min)?count(afg.w0003_valid_n_min)+'/500':'—')+' 사후 QC 전용(P0 완주·중복 드레인 전 P1 승인 금지). '+
-  'CPU Lab R39a: 2502.00818 ECI/ECI-integral 과소커버(68.7~78.6%)·ECI-cutoff 98.5~99.2% 비활성 → CITE_ONLY · D/W0002 shrink_gate 포화=z_VI 2겹 지름길(temp_T4 8/8·7/8 개선) · E_Q15 라벨 9/9 Fn4 SW>0.41 · 3시드 D fn2_map 0.0639 / F fn1_sw 0.3215·fn4_sw 0.3495. '+
-  '문헌 V51(5,675/5,672/201 PDF/5,242p) · C40 6/6(141p, C25~C40 100/100): TEST=1(2512.07770 ICLR26 COP), CITE=2(2308.01867 MRQ, 2612.26388), REJ=3(2303.12695, 2603.09333, 2312.06980 SPFNO) · 차단: 2511.04576v3/2501.18363v3/2212.03281v4 · 참고 프리프린트: 2511.18260v1·2509.12344v4·2602.12706v2·2308.01867v2·2612.26388v1. 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
+  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 · R40 라이브 Wave_V42.1('+count(w421g.done)+'/'+count(w421g.total)+' 완료, claimed='+count(w421g.claimed)+dupAlertTxt+'): 균형 6×6×3=108/108 완결 · 집합차(C∩D−F 누락 '+count(afg.f_lag_missing??0)+'/고아 '+count(afg.f_orphan_count??0)+'). '+
+  '라이브 병리: FV0 고정 '+count((afg.pinned_fv0_units||[]).length)+'건'+pinMinTxt+', Fn3b>0.70(학습 '+count(afg.high_fn3b_trainable_count??0)+'/F '+count(afg.high_fn3b_ens_count??0)+'), Fn4 SW>0.41('+(afg.bad_fn4_panels||[]).join('/')+') 학습 '+count(afg.fn4_sw_gt041_trainable??0)+'/F '+count(afg.fn4_sw_gt041_ens??0)+', ep60 코어>=2 '+count(afg.ep60_core_ge2??0)+'건, Fn2 CQR '+fn2CqrRange+'(음수q90 '+count(afg.fn2_cqr_neg_pad??0)+'·전체 '+count(afg.cqr_neg_pad_total??0)+'), Fn4 SW CQR '+fn4CqrRange+', W0009 '+(have(afg.w0009_valid_n_min)?count(afg.w0009_valid_n_min)+'/500':'—')+'·W0003 '+(have(afg.w0003_valid_n_min)?count(afg.w0003_valid_n_min)+'/500':'—')+' 사후 QC 전용(P1 9항목 게이트 전 승인 금지). '+
+  'CPU Lab R40a: 2512.07770v2 COP=KEEP_TEST(0.0048ms/16B, h=15 OGD 6/6·MPID 5/6 개선, nexCP 1.231 우위) · E_Q15 Fn4 SW>0.41(3시드 9/9·라이브 9/10)=비제약 f4_delta OOD 편향(0화 시 0.5404→0.4164mm) · D 9/9 temp_T4 0.3601/0.4040(Y/Y) · R39a ECI CITE. '+
+  '문헌 V52(5,787/5,784/207 PDF/5,381p, 16/16 status+error 완비→V26 종결) · C41 6/6(139p, C25~C41 106/106): CITE=3(2501.13430 ICLR25, 2604.06464, 2508.17069 ICCAD25), REJ=3(2603.17230, 2611.05876, 2610.08693) · 차단: 2511.04576v3/2501.18363v3/2212.03281v4 · 참고 프리프린트: 2511.18260v1·2509.12344v4·2602.12706v2·2308.01867v2·2612.26388v1·2604.06464v3·2508.17069v1. 통계 한계: 0/3→95% 상한 63.16%(2502.07497v1) · N=3 CRC 하한 0.250(LOPO 0.333, 2310.01262v2).':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
