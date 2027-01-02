@@ -809,9 +809,9 @@ function drawTransfer(){
  const hi=Math.ceil(Math.max(...values)*20)/20+.01,lo=Math.max(0,Math.floor(Math.min(...values)*20)/20-.01);
  const x=i=>74+46*i,y=v=>24+168*(hi-v)/(hi-lo);
  const series={
-  Operator_UQ_Active_K:['불확실성 우선','var(--active)','','circle'],
-  Random_K:['무작위','var(--warn)','6 3','square'],
-  Lobe_MaxMin_K:['거리 최대화','var(--best)','2 3','diamond']
+  Operator_UQ_Active_K:['불확실성 우선','var(--active)','','circle','●','실선'],
+  Random_K:['무작위','var(--warn)','6 3','square','■','파선'],
+  Lobe_MaxMin_K:['거리 최대화','var(--best)','2 3','diamond','◆','점선']
  };
  let svg='',legend='';
  svg+='<text x="14" y="108" font-size="11" text-anchor="middle" transform="rotate(-90 14 108)" fill="var(--sub)">MAE (mm)</text>';
@@ -823,6 +823,11 @@ function drawTransfer(){
  const refs=[{v:0.30,lbl:'0.30 mm',c:'var(--danger)'},{v:0.25,lbl:'0.25 mm',c:'var(--warn)'}].filter(r=>r.v>=lo&&r.v<=hi).map(r=>({...r,ly:y(r.v)}));
  refs.sort((p,q)=>p.ly-q.ly);
  for(let i=1;i<refs.length;i++){if(refs[i].ly-refs[i-1].ly<14)refs[i].ly=refs[i-1].ly+14;}
+ if(refs.length&&refs[refs.length-1].ly>186){
+  refs[refs.length-1].ly=186;
+  for(let i=refs.length-2;i>=0;i--){if(refs[i+1].ly-refs[i].ly<14)refs[i].ly=refs[i+1].ly-14;}
+ }
+ if(refs.length&&refs[0].ly<28)refs[0].ly=28;
  refs.forEach(r=>{
   svg+='<path d="M68 '+y(r.v)+'H552" stroke="'+r.c+'" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.85"/>'+
    '<text x="558" y="'+(r.ly+4)+'" font-size="11" font-weight="600" fill="'+r.c+'">'+r.lbl+'</text>';
@@ -831,7 +836,7 @@ function drawTransfer(){
  svg+='<text x="310" y="232" font-size="11" text-anchor="middle" fill="var(--sub)">보정 표본 수 K (등간격 범주축 · 비선형 간격)</text>';
  const summaryRows=[];
  a.forEach((r,si)=>{
-  const [title,color,dash,shape]=series[r.strategy]||[esc(r.strategy),'var(--sub)','','circle'];
+  const [title,color,dash,shape,glyph,lineKind]=series[r.strategy]||[esc(r.strategy),'var(--sub)','','circle','●','실선'];
   const pts=ks.map((k,i)=>({k,i,v:val(r,k)})).filter(p=>have(p.v));
   const dx=(si-1)*2.2;
   svg+='<polyline fill="none" stroke="'+color+'" stroke-width="2"'+(dash?' stroke-dasharray="'+dash+'"':'')+' points="'+pts.map(p=>(x(p.i)+dx)+','+y(p.v)).join(' ')+'"/>';
@@ -841,11 +846,20 @@ function drawTransfer(){
    if(shape==='diamond')return '<polygon points="'+cx+','+(cy-4.5)+' '+(cx+4.5)+','+cy+' '+cx+','+(cy+4.5)+' '+(cx-4.5)+','+cy+'" fill="'+color+'" stroke="var(--card)" stroke-width="1">'+tip+'</polygon>';
    return '<circle cx="'+cx+'" cy="'+cy+'" fill="'+color+'" stroke="var(--card)" stroke-width="1" r="4">'+tip+'</circle>';
   }).join('');
-  legend+='<span style="color:'+color+'">● '+title+(dash?' (점선)':' (실선)')+'</span>';
-  const kStar=th=>{const hit=ks.find(k=>have(val(r,k))&&val(r,k)<=th);return hit===undefined?'>50':'<span class="'+(hit<=10?'good':'')+'">'+hit+'</span>';};
-  summaryRows.push(tr([title,fmt(val(r,0)),fmt(val(r,3)),fmt(val(r,10)),fmt(val(r,50)),kStar(0.30),kStar(0.25)]));
+  legend+='<span style="color:'+color+'">'+glyph+' '+title+' ('+lineKind+')</span>';
+  const kStar=th=>{
+   const hit=ks.find(k=>have(val(r,k))&&val(r,k)<=th);
+   if(hit===undefined)return '>50';
+   const redTip=th===0.30&&(have(r.red_vs_target_030)||have(r.red_vs_twostage_030))
+    ?' title="Target 대비 '+fmt(r.red_vs_target_030,1)+'% · 2단 GBDT 대비 '+fmt(r.red_vs_twostage_030,1)+'% 절감"':'';
+   return '<span'+(hit<=10?' class="good"':'')+redTip+'>'+hit+'</span>';
+  };
+  const k0Tip=have(r.bias_mm)||have(r.cov_k0)?' title="편향 '+fmt(r.bias_mm)+' mm · 커버리지 '+fmt(r.cov_k0,3)+'"':'';
+  const k10Tip=have(r.cov_k10)?' title="커버리지 '+fmt(r.cov_k10,3)+(have(r.width_k10)?' · 폭 '+fmt(r.width_k10,3)+' mm':'')+'"':'';
+  const cell=(v,tip='')=>'<span'+tip+'>'+fmt(v)+'</span>';
+  summaryRows.push(tr([title,cell(val(r,0),k0Tip),fmt(val(r,3)),cell(val(r,10),k10Tip),fmt(val(r,50)),kStar(0.30),kStar(0.25)]));
  });
- const sumTbl=summaryRows.length?'<div class="scroll" style="margin-top:8px">'+table(['전략','K=0','K=3','K=10','K=50','K★(.30)','K★(.25)'],summaryRows.join(''),'compact')+'</div>':'';
+ const sumTbl=summaryRows.length?'<div class="scroll" style="margin-top:8px">'+table(['전략','K=0','K=3','K=10','K=50','<span title="MAE ≤ 0.30 mm 최초 도달 K">K★(.30)</span>','<span title="MAE ≤ 0.25 mm 최초 도달 K">K★(.25)</span>'],summaryRows.join(''),'compact')+'</div>':'';
  put('curve','<div class="scroll"><svg class="chart" style="min-width:480px" viewBox="0 0 622 242" role="img" aria-label="보정 표본 수 K별 전이 오차 MAE (mm), 등간격 범주축" fill="var(--sub)">'+svg+'</svg></div>'+
   '<div class="group small">'+legend+'</div>'+sumTbl+'<p class="note">가로축은 측정한 보정 표본 수 K를 등간격으로 배치했습니다(실제 비율 아님). 기준선(0.30 · 0.25 mm) 라벨은 곡선과 겹치지 않도록 우측 여백에 표시합니다. N=3 판재 참고치.</p>');
 }
