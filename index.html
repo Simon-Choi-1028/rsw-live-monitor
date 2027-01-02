@@ -331,11 +331,13 @@ const clean=v=>String(v??'').replace(/https?:\/\/\S+/gi,'[링크]').replace(/(?<
 const names={A:'마모 제거',B:'기화 상한 제거',C:'기본 48',D:'정밀 64',E:'경량 학생 모델',F:'C + D 앙상블'};
 const v42Names={A:'3패널 대조',B:'7패널 Fn2 공동',C:'물리 정합성',D:'수축·GroupDRO',E:'경량 Q15 6KB',F:'C+D 앙상블'};
 const v42_1Names={A:'3패널 대조',B:'7패널 Fn2 공동',C:'물리 정합성',D:'분리 수축+EMA DRO(교란)',E:'QAT·결정론 증류 Q15(bs=64)',F:'13경로 예측공간 앙상블'};
+const v42_2Names={A:'3패널 대조',B:'7패널 Fn2 공동',C:'물리 정합성 교사',D:'상한 T=4 분리수축+DRO',E:'6항 C증류·QAT Q15(in=10/14)',F:'13경로 불변세대 앙상블'};
 function model(arm,label='',short=false){
  if(!arm)return '—';
  if(nameMode==='raw')return esc(arm);
  const t=snap().model_catalog?.[arm];
  if(/^V41_/.test(arm))return (short?'':'V4.1 · ')+letter(arm)+' · '+names[letter(arm)];
+ if(/^V42_2_/.test(arm))return (short?'':'V4.2.2 · ')+letter(arm)+' · '+(v42_2Names[letter(arm)]||'—');
  if(/^V42_1_/.test(arm))return (short?'':'V4.2.1 · ')+letter(arm)+' · '+(v42_1Names[letter(arm)]||'—');
  if(/^V42_/.test(arm))return (short?'':'V4.2(폐기) · ')+letter(arm)+' · '+(v42Names[letter(arm)]||'—');
  const base={ThermoFV0:'FV0',TwoStage_GBDT:'TwoStage · GBDT',POD8_GBDT_VI:'GBDT · V·I',POD8_Ridge_VI:'Ridge · V·I'};
@@ -471,21 +473,23 @@ function waveName(k){
 function selectWave(key){selectedWave=key;renderProgress()}
 function renderProgress(){
  const c=snap().campaigns||{}, key=selectedWave==='AUTO'?(snap().active_wave_key||'wave_v41'):selectedWave;
- const w=c[key]||{}, title='Wave V4.1 (UniRSW-4F)', hasV42_1=Boolean(c.wave_v42_1), hasV42=Boolean(c.wave_v42);
+ const w=c[key]||{}, title='Wave V4.1 (UniRSW-4F)', hasV42_2=Boolean(c.wave_v42_2), hasV42_1=Boolean(c.wave_v42_1), hasV42=Boolean(c.wave_v42);
  const older=Object.keys(c).filter(k=>/^wave_v\d+$/.test(k)&&k!=='wave_v41'&&k!=='wave_v42');
- options('waveSelect',option('AUTO','AUTO · '+waveName(snap().active_wave_key||'wave_v41'))+(hasV42_1?option('wave_v42_1','Wave V4.2.1 (라이브 7패널)'):'')+option('wave_v41',title)+(hasV42?option('wave_v42','Wave V4.2 (폐기 15/150)'):'')+'<optgroup label="완료 아카이브">'+older.map(k=>option(k,waveName(k)+(c[k].done<c[k].total?' · 일부 완료':''))).join('')+'</optgroup>',selectedWave);
+ options('waveSelect',option('AUTO','AUTO · '+waveName(snap().active_wave_key||'wave_v41'))+(hasV42_2?option('wave_v42_2','Wave V4.2.2 (라이브 7패널 P0)'):'')+(hasV42_1?option('wave_v42_1','Wave V4.2.1 (15시드 540/540 봉인)'):'')+option('wave_v41',title)+(hasV42?option('wave_v42','Wave V4.2 (폐기 15/150)'):'')+'<optgroup label="완료 아카이브">'+older.map(k=>option(k,waveName(k)+(c[k].done<c[k].total?' · 일부 완료':''))).join('')+'</optgroup>',selectedWave);
  const n=w.active_worker_count??w.active_v2_worker_count;
  txt('workers','활성 '+count(n));el('workers').className='pill dot '+(n>0?'run':'idle');
  const progress=(label,x,y)=>meter(label,`${count(x)} / ${count(y)}　${pct(y&&have(x)?100*x/y:null)}`,y&&have(x)?100*x/y:null,x===y&&y?'good':'run');
  const eta=(h,x,y)=>y&&x>=y?'완료':have(h)?fmt(h*60,0)+'분':'—';
- if(key==='wave_v42_1'||key==='wave_v42'){
+ if(key==='wave_v42_2'||key==='wave_v42_1'||key==='wave_v42'){
   const sl=Object.keys(w.active_slots||{});
   const gf=w.live_gpu_frac||{};
-  const extra=key==='wave_v42_1'
+  const extra=key==='wave_v42_2'
+   ? `<div><small>불변 F 세대 · P1 9항목 게이트</small><b>${count(w.verified_f??0)} / 30 · ${esc(w.p1_gate_reason||'BLOCKED')}</b></div>`
+   : key==='wave_v42_1'
    ? `<div><small>P3 비동기 · P1 게이트</small><b>${esc(w.p3_async_status||'대기')} · ${esc(w.p1_gate_reason||'—')}</b></div>`
    : `<div><small>전환 상태</small><b>폐기 (V4.2.1 대체)</b></div>`;
   const dupIds=w.dup_worker_ids||[], unkIds=w.unknown_worker_ids||[];
-  const dupBanner=(key==='wave_v42_1'&&(w.claimed_vs_slots_mismatch||dupIds.length||unkIds.length||w.claim_scan_ok===false))
+  const dupBanner=((key==='wave_v42_2'||key==='wave_v42_1')&&(w.claimed_vs_slots_mismatch||dupIds.length||unkIds.length||w.claim_scan_ok===false))
    ? `<div class="note"><span class="chip bad" style="white-space:normal;overflow-wrap:anywhere">${w.claim_scan_ok===false?'락 스캔 실패 · ':''}슬롯 불일치/중복: ${esc([...dupIds,...unkIds.map(x=>'unknown:'+x)].join(', ')||'감지')} (claimed ${count(w.claimed)} · lock ${count(w.live_claim_count??w.claimed)} vs slots ${count(sl.length)} · VRAM ${fmt((w.live_gpu_frac_with_dups||{})['0']??gf['0']??0,2)}/0.86 · 단위 경계까지 무간섭 감시)</span></div>`
    : '';
   put('progress',progress('전체 진행 ('+esc(w.phase||'P0_5seed')+')',w.done,w.total)+
@@ -503,7 +507,7 @@ function renderProgress(){
  <div><small>전체 ETA</small><b>${eta(w.total_eta_hr,w.done,w.total)}</b></div></div>`);
 }
 function renderCorpus7p(){
- const card=el('corpus7pCard'), c=snap().corpus_7panel||{}, w42=snap().campaigns?.wave_v42||{}, w421=snap().campaigns?.wave_v42_1||{};
+ const card=el('corpus7pCard'), c=snap().corpus_7panel||{}, w42=snap().campaigns?.wave_v42||{}, w421=snap().campaigns?.wave_v42_1||{}, w422=snap().campaigns?.wave_v42_2||{};
  if(!c.available){card.hidden=true;return}
  card.hidden=false;
  const tc=c.tier_counts||{}, zs=c.v41_zeroshot_eval||{};
@@ -595,22 +599,30 @@ function renderCorpus7p(){
     '</div></div>';
   }
   const hdrs=isV421?['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Fn2 반경 R²','Fn2 Map R²','Fn2 CQR','Elec3 AUROC(사후QC)','|Fn1−Fn3b|']:['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|'];
-  return '<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>'+(isV421?'Wave V4.2.1 라이브 결과 프리뷰':'폐기 Wave V4.2 보존 기록 (15/150)')+'</b> <span class="chip '+(isV421?'run':'warn')+'">'+(isV421?('sig '+esc(w421.signature_short||'—')+' · P3: '+esc(w421.p3_async_status||'대기')+' · P1: '+esc(w421.p1_gate_reason||'—')):'5/5 W0003 붕괴 · 비교 보존용')+'</span></small><small>'+(isV421?'판재 균등 평균(mean_p mean_s) · mm · W0001/W0003/W0009 박리 NaN':'mm · W0001/W0003/W0009는 박리 라벨 NaN')+'</small></div>'+
+  return '<div style="margin-top:10px"><div class="between" style="margin-bottom:4px"><small><b>'+(isV421?'Wave V4.2.1 (15시드 450+F90=540 봉인)':'폐기 Wave V4.2 보존 기록 (15/150)')+'</b> <span class="chip '+(isV421?'good':'warn')+'">'+(isV421?('sig '+esc(w421.signature_short||'—')+' · P3: '+esc(w421.p3_async_status||'완료')+' · 봉인 완료'):'5/5 W0003 붕괴 · 비교 보존용')+'</span></small><small>'+(isV421?'판재 균등 평균(mean_p mean_s) · mm · W0001/W0003/W0009 박리 NaN':'mm · W0001/W0003/W0009는 박리 라벨 NaN')+'</small></div>'+
    '<div class="scroll">'+table(hdrs,ab,'compact')+'</div>'+labHtml+r2BenchHtml+caveatHtml+'</div>';
  };
+ const w422Entries=Object.entries(w422.arms||{}).filter(([,v])=>have(v?.done)&&v.done>0);
+ const w422SlotTxt=Object.entries(w422.assigned||{}).map(([s,u])=>s+': '+u).join(' · ');
+ const w422Rows=w422Entries.map(([ak,v])=>'<tr><td class="left">'+model(ak)+'</td><td>'+count(v.done)+'</td><td>'+fmt(v.fn2_center_mae_macro)+'</td><td>'+fmt(v.fn2_radial_mae_macro)+'</td><td>'+fmt(v.fn2_map_rmse_macro)+'</td><td>'+fmt(v.spatter_auroc_macro)+'</td><td>'+fmt(v.mae_fn1_vs_fn3b)+'</td><td>'+fmt(v.fn4_sw_mae_labeled)+'</td></tr>').join('');
+ const w422Html=w422.total
+  ? '<div style="margin-top:10px;border:1px solid var(--border);border-radius:8px;padding:8px 10px"><div class="between" style="margin-bottom:4px"><small><b>Wave V4.2.2 라이브 P0_5seed</b> <span class="chip run">sig '+esc(w422.signature_short||'—')+' · 진행 '+count(w422.done)+'/'+count(w422.total)+' (실행 '+count(w422.claimed)+' · F '+count(w422.verified_f??0)+'/30)</span> <span class="chip '+((w422.dup_worker_ids||[]).length?'bad':'good')+'">dup '+count((w422.dup_worker_ids||[]).length)+'</span></small><small>'+esc(w422.p1_gate_reason||'BLOCKED')+'</small></div>'+
+   (w422Rows?'<div class="scroll">'+table(['아키텍처','완료','Fn2 중심','Fn2 반경','Fn2 Map','Elec3 AUROC','|Fn1−Fn3b|','Fn4 SW(라벨)'],w422Rows,'compact')+'</div>':'<div class="note"><small>첫 학습 단위 완료 대기 중 · 활성 할당: '+esc(w422SlotTxt||'대기')+'</small></div>')+'</div>'
+  : '';
  const w421Html=buildV42Table(w421.arms,true);
  const w42RetNote=have(w42.done)&&w42.done>0?'<details class="note" style="margin-top:8px"><summary>폐기 Wave V4.2 보존 요약 ('+count(w42.done)+'/'+count(w42.total)+' · 활성 '+count(w42.active_worker_count)+' · '+esc(w42.retired_reason||'전환 완료')+')</summary>'+buildV42Table(w42.arms,false)+'</details>':'';
  put('corpus7pCard',
-  '<div class="between"><h2>7패널 (3,500점) 통합 코퍼스 · 외부 블라인드 · Wave V4.2.1</h2>'+
+  '<div class="between"><h2>7패널 (3,500점) 통합 코퍼스 · Wave V4.2.2 라이브 · V4.2.1 봉인</h2>'+
   '<div class="group"><span class="chip good">원본 무변경 · 0..1499 비트 일치</span>'+
-  '<span class="chip run">V4.2.1 '+count(w421.done)+' / '+count(w421.total)+' (실행 '+count(w421.claimed)+' · 활성 '+count(w421.active_worker_count)+')</span>'+
+  (w422.total?'<span class="chip run">V4.2.2 '+count(w422.done)+' / '+count(w422.total)+' (실행 '+count(w422.claimed)+' · 활성 '+count(w422.active_worker_count)+')</span>':'')+
+  '<span class="chip good">V4.2.1 '+count(w421.done)+' / '+count(w421.total)+' 봉인</span>'+
   (w42.retired?'<span class="chip idle">V4.2 폐기 '+count(w42.done)+'/'+count(w42.total)+'</span>':'')+'</div></div>'+
   '<div class="group small" style="margin-bottom:8px">'+
   '<span class="chip good">Tier A '+count(tc.TierA_TriModal_Labeled)+'</span>'+
   '<span class="chip run">Tier B '+count(tc.TierB_Paired_VI_Scan)+'</span>'+
   '<span class="chip warn">Tier C '+count(tc.TierC_Scan_Only)+'</span>'+
   '<span class="sub">신규 JPG 1016 DPI '+count(c.new_jpg_dpi_1016)+'/'+count(c.new_welds)+' · 손상 단일 행 복구 '+count(c.malformed_csv_repaired_count)+'건 · 경계: '+esc(c.inverted_note)+' · 박리시험(.xlsx) 신규 4패널 미확보(NaN 격리)</span></div>'+
-  '<div class="scroll">'+table(['패널','계층','V-I 매칭','박리 라벨','총 두께','정상/스패터','함몰 깊이(mm)','스캔축/거리'],pBody,'compact')+'</div>'+zsHtml+w421Html+w42RetNote);
+  '<div class="scroll">'+table(['패널','계층','V-I 매칭','박리 라벨','총 두께','정상/스패터','함몰 깊이(mm)','스캔축/거리'],pBody,'compact')+'</div>'+zsHtml+w422Html+w421Html+w42RetNote);
 }
 function renderMatrix(){
  const list=rows().slice().sort((a,b)=>a.arm.localeCompare(b.arm));
@@ -837,19 +849,20 @@ function renderGov(){
   'N=3 판재 (df=2) · 독립 로트 미측정 · PLC 미검증 · 라이브 V4.1 F 공통 시드 통계 수집 대기.';
  const v40Comp=have(lv.v40_f_sw_common_seeds)&&lv.v40_f_sw_common_seeds>0?
   ' 비교군 40F−FV0 SW: 라이브 '+count(lv.v40_f_sw_higher_seeds)+'/'+count(lv.v40_f_sw_higher_total)+' 열화, '+sfmt(lv.v40_f_sw_minus_fv0)+' mm (V4.0 F Fn1 SW '+fmt(lv.v40_f_sw_mae,5)+' mm'+(have(lv.v40_f_p2_sw_minus_fv0)?'; P2 '+count(lv.v40_f_p2_sw_higher_seeds)+'/'+count(lv.v40_f_p2_sw_total)+' 열화, '+sfmt(lv.v40_f_p2_sw_minus_fv0)+' mm':'')+').':'';
- const w421g=snap().campaigns?.wave_v42_1||{}, afg=w421g.audit_flags||{};
- const g0DupFrac=(w421g.live_gpu_frac_with_dups||{})['0'];
- const dupAlertTxt=(w421g.dup_worker_ids||[]).length?(', 중복 슬롯 '+(w421g.dup_worker_ids||[]).join(',')+(have(g0DupFrac)?' (VRAM '+fmt(g0DupFrac,2)+'/0.86)':'')+' 감시'):'';
+ const w422g=snap().campaigns?.wave_v42_2||{}, w421g=snap().campaigns?.wave_v42_1||{}, afg=w421g.audit_flags||{};
+ const g0DupFrac=(w422g.live_gpu_frac_with_dups||w421g.live_gpu_frac_with_dups||{})['0'];
+ const dupAlertTxt=(w422g.dup_worker_ids||[]).length?(', V4.2.2 중복 슬롯 '+(w422g.dup_worker_ids||[]).join(',')+(have(g0DupFrac)?' (VRAM '+fmt(g0DupFrac,2)+'/0.86)':'')+' 감시'):'';
  const fn2CqrRange=(have(afg.fn2_cqr_min)&&have(afg.fn2_cqr_max))?(fmt(afg.fn2_cqr_min,3)+'~'+fmt(afg.fn2_cqr_max,3)):'—';
  const fn4CqrRange=(have(afg.fn4_sw_cqr_min)&&have(afg.fn4_sw_cqr_max))?(fmt(afg.fn4_sw_cqr_min,3)+'~'+fmt(afg.fn4_sw_cqr_max,3)):'—';
  const pinMinTxt=afg.pinned_fv0_min_unit?('('+afg.pinned_fv0_min_unit+' '+fmt(afg.pinned_fv0_min_val,5)+', ESS 최대 '+fmt(afg.dro_ess_max,3)+')'):'';
  const p2Txt=have(nCom)&&nCom>0?
   '이력 없는 SingleWeld(온라인)에서는 고정 FV0('+fmt(fv0Ex,5)+' mm)가 V4.1 F Fn1('+fmt(lv.fn1_sw,5)+', '+sfmt(lv.fn1_sw_minus_fv0)+', '+count(lv.fn1_sw_higher_seeds)+'/'+count(lv.fn1_sw_higher_total)+' 열화) 및 '+
   'Fn4('+fmt(lv.fn4_sw,5)+', '+sfmt(lv.fn4_sw_minus_fv0)+', '+count(lv.fn4_sw_higher_seeds)+'/'+count(lv.fn4_sw_higher_total)+' 열화)를 모두 앞섭니다.'+v40Comp+
-  ' V41 P3(675/813, 15/15 PASS, c8e8f7d0..102b) 동결 · R42 라이브 Wave_V42.1('+count(w421g.done)+'/'+count(w421g.total)+' 완료, claimed='+count(w421g.claimed)+dupAlertTxt+'): 균형 6×6×4=144/144 완결·5시드 롤링 · 집합차(C∩D−F 누락 '+count(afg.f_lag_missing??0)+'/고아 '+count(afg.f_orphan_count??0)+'). '+
-  '라이브 병리: FV0 고정 '+count((afg.pinned_fv0_units||[]).length)+'건'+pinMinTxt+', Fn3b>0.70(학습 '+count(afg.high_fn3b_trainable_count??0)+'/F '+count(afg.high_fn3b_ens_count??0)+'), Fn4 SW>0.41('+(afg.bad_fn4_panels||[]).join('/')+') 학습 '+count(afg.fn4_sw_gt041_trainable??0)+'/F '+count(afg.fn4_sw_gt041_ens??0)+', ep60 코어>=2 '+count(afg.ep60_core_ge2??0)+'건, Fn2 CQR '+fn2CqrRange+'(음수q90 '+count(afg.fn2_cqr_neg_pad??0)+'·전체 '+count(afg.cqr_neg_pad_total??0)+'), W0009/W0003 사후 QC 전용(P1 게이트 BLOCKED). '+
-  'CPU Lab R42a(Astra): 4시드 fn2_map D 0.0644(14/24)·F 0.0648(16/24 vs C) > A 0.0684 · fn1_sw F 0.3782(10/12 vs C) · fn4_sw F 0.4172 · s1729 D 정상(W0002=0.9224) · V42.2 뮤텍스/게이트 30/30 통과 · ETA 16:08~16:34 KST. '+
-  '문헌 V54(6,011/6,008 · 6,000+ 돌파 · 213 PDF/5,503p · 19/19 status+error 완비) · C42 텍스트 사전심사(시각 감사 대기, cite_blocked 유지) · AGY 10.0% 자율 일시정지 / Codex 97%.':
+  ' V41 P3(675/813, 15/15 PASS) · V4.2.1 P1_15seed(450+F90=540/540 봉인): E_Q15 fn3b 0.4378(R² +0.462)·fn4_w15 0.3208·fn1_w15 0.3325·fn2_cen 0.06119 우위 vs fn4_sw 44/45>0.41; D pinned_fv0 6/90. '+
+  'R43 라이브 Wave_V42.2 P0('+count(w422g.done)+'/'+count(w422g.total)+', claimed='+count(w422g.claimed)+', F='+count(w422g.verified_f??0)+'/30, sig '+esc(w422g.signature_short||'—')+dupAlertTxt+'): 3슬롯(RTX 3090×2 + 5060 Ti×1) 무중복 가동 · P1 게이트 BLOCKED. '+
+  'ISO/KS 박리 감사: M0(1,500) 주분석 유지, M2(정상 로브≥3.5mm) R² +0.6995→+0.8095(조건평균 +0.9397), Huber 0.4594 < 선택삭제 0.4634 ~ 무작위 0.4624. '+
+  'V4.2.1 진단: FV0 고정 '+count((afg.pinned_fv0_units||[]).length)+'건'+pinMinTxt+', Fn3b>0.70(학습 '+count(afg.high_fn3b_trainable_count??0)+'/F '+count(afg.high_fn3b_ens_count??0)+'), Fn2 CQR '+fn2CqrRange+'(음수q90 '+count(afg.fn2_cqr_neg_pad??0)+'·전체 '+count(afg.cqr_neg_pad_total??0)+'), Fn4 SW CQR '+fn4CqrRange+'. '+
+  '문헌 V54(6,011/6,008 · 213 PDF/5,503p) · C42 6편 전문 감사·정오표 완료(TEST=2·CITE=3·REJ=1, 2604.13253/2203.00003 cite_blocked) · 로컬 Qwen3-Coder 30B/Qwen3.5 9B 전환 진행 · AGY 95.0% / Codex 96.0%.':
   'SingleWeld 온라인 비교 및 지연 통계 수집 대기.';
  put('thesis','<div class="between"><h2>검증 후 남은 결론 (UniRSW-4F · R'+esc(rTag)+')</h2><small>'+esc(g.updated_at_kst)+'</small></div>'+
   '<p class="warn">'+esc(p1Txt)+'</p>'+
