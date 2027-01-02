@@ -842,9 +842,10 @@ function drawTransfer(){
    return '<circle cx="'+cx+'" cy="'+cy+'" fill="'+color+'" stroke="var(--card)" stroke-width="1" r="4">'+tip+'</circle>';
   }).join('');
   legend+='<span style="color:'+color+'">● '+title+(dash?' (점선)':' (실선)')+'</span>';
-  summaryRows.push(tr([title,fmt(val(r,0)),fmt(val(r,3)),fmt(val(r,10)),fmt(val(r,50))]));
+  const kStar=th=>{const hit=ks.find(k=>have(val(r,k))&&val(r,k)<=th);return hit===undefined?'>50':'<span class="'+(hit<=10?'good':'')+'">'+hit+'</span>';};
+  summaryRows.push(tr([title,fmt(val(r,0)),fmt(val(r,3)),fmt(val(r,10)),fmt(val(r,50)),kStar(0.30),kStar(0.25)]));
  });
- const sumTbl=summaryRows.length?'<div class="scroll" style="margin-top:8px">'+table(['전략','K=0','K=3','K=10','K=50'],summaryRows.join(''),'compact')+'</div>':'';
+ const sumTbl=summaryRows.length?'<div class="scroll" style="margin-top:8px">'+table(['전략','K=0','K=3','K=10','K=50','K★(.30)','K★(.25)'],summaryRows.join(''),'compact')+'</div>':'';
  put('curve','<div class="scroll"><svg class="chart" style="min-width:480px" viewBox="0 0 622 242" role="img" aria-label="보정 표본 수 K별 전이 오차 MAE (mm), 등간격 범주축" fill="var(--sub)">'+svg+'</svg></div>'+
   '<div class="group small">'+legend+'</div>'+sumTbl+'<p class="note">가로축은 측정한 보정 표본 수 K를 등간격으로 배치했습니다(실제 비율 아님). 기준선(0.30 · 0.25 mm) 라벨은 곡선과 겹치지 않도록 우측 여백에 표시합니다. N=3 판재 참고치.</p>');
 }
